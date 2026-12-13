@@ -1,0 +1,23 @@
+{
+  "name": "nachtschicht",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test",
+    "test:audio": "npm run build && node audio.mjs && node audio.mjs --firefox",
+    "start": "node server.mjs",
+    "browser": "npm run build && node launch.mjs shell.html index.html dist/index.html && node storage.mjs && node hud.mjs && node studio.mjs && node market.mjs && node changes.mjs && node world.mjs && node progress.mjs && node smoke.mjs && node revisit.mjs && node journey.mjs && node extras.mjs",
+    "firefox": "npm run build && node launch.mjs --firefox shell.html index.html dist/index.html && node hud.mjs --firefox && node studio.mjs --firefox && node market.mjs --firefox && node changes.mjs --firefox && node world.mjs --firefox && node progress.mjs --firefox && node revisit.mjs --firefox && node journey.mjs --firefox"
+  },
+  "dependencies": {
+    "@fontsource/nunito-sans": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2"
+  }
+}

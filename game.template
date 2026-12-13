@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nachtschicht · Studio 11</title>
+<style>/*CSS*/</style></head>
+<body>
+<main><canvas width="480" height="288" tabindex="0" aria-label="Büro von Studio 11"></canvas>
+<div id="dock">
+<header><div class="level" id="level"></div>
+<button data-a="energy" id="energy" aria-label="Energie" aria-describedby="energyInfo"><i></i></button><div id="energyInfo" role="tooltip"></div><nav><button data-a="local" id="local" aria-label="Missionszeichen und Belohnungen" title="Missionszeichen und Belohnungen">★ <span>Legende</span></button><button data-a="wallet" id="wallet" title="Wissenspunkte und Münzen · Skilltree"></button><button data-a="menu" aria-label="Spielmenü">☰</button></nav></header>
+<button id="mini" data-a="map" aria-label="Karte" title="Karte"></button><div id="crew" role="group" aria-label="Rollen"></div>
+<footer id="quest"></footer></div>
+<div id="rest" hidden><time></time><progress></progress><button data-a="wake">Aufstehen</button></div>
+</main>
+<dialog></dialog>
+<script>/*JS*/</script></body></html>

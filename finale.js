@@ -1,0 +1,131 @@
+import { mission, missions, sql } from './story.js'
+mission(
+  84,
+  'Aus dem Kopf',
+  2,
+  'Vor dem großen Abend räumen wir den Schreibtisch leer. Erstelle aus dem Gedächtnis eine kleine Sammlung von Befehlen. Danach vergleichen wir sie mit dem Handbuch.',
+  'Der Merkzettel bleibt in der Schublade. Am Eingang leuchtet die Anzeige für die Generalprobe.',
+  {
+    ...sql(
+      '',
+      'Schreibe einen persönlichen Merkzettel aus dem Kopf. Nenne zwei Oracle-Funktionen, drei Join-Arten, Mengendifferenz, Datumsumwandlung und die Testtabelle. Ergänze zu jedem Bereich eine eigene Erklärung.',
+      'TRUNC schneidet ab, TO_CHAR formatiert. INNER JOIN für Paare, LEFT JOIN für alle links, FULL JOIN für beide Seiten. MINUS bildet die Differenz. TO_DATE liest Datumstext. SELECT 1 FROM dual testet einen Ausdruck.',
+      'Rufe Syntax aktiv ab. Beschreibe jeweils den Zweck, schließe dann die verbleibenden Lücken anhand der Checkliste. Die App prüft die Stichwörter, du vergleichst die Erklärungen selbst.',
+      'COUNT(*) zählt auch Zeilen mit leeren Feldern.',
+      'Welche Schreibweisen waren in den ersten vier Kapiteln wichtig? Erinnere dich an die drei Join-Ränder und die Oracle-Datumsmasken.',
+    ),
+    recall: true,
+  },
+)
+export const exam = [
+  [
+    'buchung',
+    'Für den Druck. Zeige nr und gast aller aktiven Buchungen für Termin 12, absteigend nach nr.',
+    'SELECT nr,gast FROM buchung WHERE termin=12 AND storno IS NULL ORDER BY nr DESC',
+    1,
+    true,
+  ],
+  [
+    'team',
+    'Geburtstagsliste. Zeige vorname und das Geburtsdatum als DD.MM. für alle im März Geborenen.',
+    "SELECT vorname,TO_CHAR(gebdat,'DD.MM.') FROM team WHERE TO_CHAR(gebdat,'MM')='03'",
+    6,
+  ],
+  [
+    'posten produkt',
+    'Abrechnung. Liefere fk_rechnung und Nettosumme je Rechnung mit mindestens 15 Euro netto.',
+    'SELECT fk_rechnung,SUM(menge*preis) FROM posten JOIN produkt ON fk_produkt=id GROUP BY fk_rechnung HAVING SUM(menge*preis)>=15',
+    18,
+  ],
+  [
+    'bereich team',
+    'Personalbericht. Zeige jeden Bereichstitel und die Zahl der zugehörigen Personen, auch ohne Besetzung.',
+    'SELECT b.titel,COUNT(t.id) FROM bereich b LEFT JOIN team t ON t.abt=b.abt GROUP BY b.titel',
+    29,
+  ],
+  [
+    'flug koffer',
+    'Transport. Zeige id und ziel aller Flüge ohne zugeordnetes Gepäck.',
+    'SELECT f.id,f.ziel FROM flug f WHERE NOT EXISTS (SELECT 1 FROM koffer k WHERE k.fk_flug=f.id)',
+    40,
+  ],
+  [
+    'team',
+    'Nachtschicht. Zeige id und vorname aller Personen mit einem Gehalt über dem eigenen Abteilungsdurchschnitt.',
+    'SELECT t.id,t.vorname FROM team t WHERE t.gehalt>(SELECT AVG(s.gehalt) FROM team s WHERE s.abt=t.abt)',
+    35,
+  ],
+  [
+    'produkt',
+    'Preiswechsel. Übernimm für Produkt 1 den aktuellen Preis von Produkt 3 plus 2 Euro. Alle anderen Preise bleiben gleich.',
+    'UPDATE produkt SET preis=(SELECT preis FROM produkt WHERE id=3)+2 WHERE id=1',
+    57,
+    false,
+    { check: 'SELECT * FROM produkt', audit: ['produkt'] },
+  ],
+  [
+    'buchung',
+    'Monitor. Erstelle die View saal mit den Spalten nr und gast für alle aktiven Buchungen mit unbekanntem Platz.',
+    'CREATE VIEW saal AS SELECT nr,gast FROM buchung WHERE storno IS NULL AND platz IS NULL',
+    63,
+    false,
+    {
+      check: 'SELECT * FROM saal',
+      views: ['saal'],
+      audit: ['buchung'],
+      headers: true,
+    },
+  ],
+].map(([tables, prompt, answer, review, order, opt]) =>
+  sql(
+    tables,
+    prompt,
+    answer,
+    'Bearbeite die Probe selbstständig. Nach der Abgabe wird jedes Ergebnis geprüft.',
+    'Siehe Auswertung nach der Prüfung.',
+    'Welche Daten werden verlangt? Vergleiche die erwarteten Spalten.',
+    { order, review, ...opt },
+  ),
+)
+mission(
+  85,
+  'Die Generalprobe',
+  1,
+  '45 Minuten, acht Aufgaben. Keine Hilfen, kein Nachschlagen. Arbeite in beliebiger Reihenfolge und kontrolliere deine Entwürfe. Du kannst früher abgeben.',
+  'Die Probe ist vorbei. Wir lösen die letzten Stolperfallen gemeinsam und öffnen die Türen.',
+  ...exam,
+)
+mission(
+  86,
+  'Licht an!',
+  0,
+  'Die Stimme auf dem Tonband ist mein Vater. Vor dreißig Jahren hat er diese Halle eröffnet. Heute zeigen wir seinen letzten Film. Fehlt noch jemand auf der Liste?',
+  'Die Türen gehen auf. Mira findet ihren Platz, Ida fährt das Licht herunter und der alte Projektor rattert los. Auf der Leinwand erscheint der Abspann mit deinem Namen.',
+  sql(
+    'buchung',
+    'Zeige nr und gast aktiver Buchungen ohne Platz. Höchste Nummer zuerst.',
+    'SELECT nr,gast FROM buchung WHERE platz IS NULL AND storno IS NULL ORDER BY nr DESC',
+    'Eine unbekannte Angabe verlangt IS NULL. Die Sortierrichtung steht nach der Spalte.',
+    'SELECT platz FROM buchung ORDER BY platz DESC',
+    'Welche zwei Felder müssen leer sein? Verwende zwei NULL-Prüfungen.',
+    { order: true },
+  ),
+  sql(
+    'bereich team',
+    'Zeige jeden Bereichstitel und die zugehörigen Vornamen, auch wenn ein Bereich leer ist. Sortiere nach Titel, dann nach Vorname.',
+    'SELECT b.titel,t.vorname FROM bereich b LEFT JOIN team t ON t.abt=b.abt ORDER BY b.titel,t.vorname',
+    'Wörter wie alle und einschließlich bestimmen, welche Seite erhalten bleibt.',
+    'SELECT a.id,b.id FROM team a LEFT JOIN team b ON a.fk_chef=b.id',
+    'Was bleibt ohne Partner sichtbar? Stelle bereich auf die linke Seite.',
+    { order: true },
+  ),
+  sql(
+    'buchung',
+    'Sende die letzte Erinnerung. Zeige eindeutige aktive Gäste aus Termin 11 ohne aktive Karte für 12. Nutze NOT EXISTS. Sortiere nach Namen absteigend.',
+    'SELECT DISTINCT a.gast FROM buchung a WHERE a.termin=11 AND a.storno IS NULL AND NOT EXISTS (SELECT 1 FROM buchung b WHERE b.gast=a.gast AND b.termin=12 AND b.storno IS NULL) ORDER BY a.gast DESC',
+    'Teste die Existenz einer gültigen neuen Buchung pro altem Gast. Leere Felder in anderen Zeilen dürfen die Suche nicht verhindern.',
+    'SELECT DISTINCT gast FROM buchung ORDER BY gast DESC',
+    'Was wäre ein gültiger Gegenbeweis? Die Unterabfrage braucht denselben Namen, Termin 12 und kein Storno.',
+    { order: true, require: 'not +exists' },
+  ),
+)
