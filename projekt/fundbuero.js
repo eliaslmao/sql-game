@@ -90,23 +90,56 @@ export function westWing({ r, box, text, label, floor, wall }) {
   r(-64, 86, 3, 10, wood)
   label(-135, 107, 74, 'Spurensuche')
   wall(-156, 92, 115, 32)
-  // Coat rail, scarves and a pair of wheeled cases.
-  box(-208, 180, 69, 5, '#d59571')
-  for (const x of [-205, -145]) {
-    r(x, 185, 3, 42, ink)
-    r(x - 3, 227, 9, 3, ink)
+  // A crate of odds and ends nobody has picked up yet.
+  r(-208, 226, 72, 4, '#47364477')
+  // Umbrella, film reel, teddy, guitar neck and rubber duck.
+  r(-200, 178, 3, 18, ink)
+  r(-199, 179, 1, 17, '#e8bb7a')
+  r(-204, 176, 11, 5, ink)
+  r(-203, 177, 9, 3, '#cd6e74')
+  r(-192, 180, 15, 15, ink)
+  r(-191, 181, 13, 13, '#b7b2c7')
+  for (const [a, b] of [
+    [-189, 183],
+    [-183, 183],
+    [-189, 189],
+    [-183, 189],
+  ])
+    r(a, b, 3, 3, ink)
+  r(-186, 187, 2, 2, ink)
+  for (const a of [-176, -167]) {
+    r(a, 180, 5, 5, ink)
+    r(a + 1, 181, 3, 3, '#c98a4b')
   }
-  for (const [x, color] of [
-    [-199, '#cd6e74'],
-    [-182, '#58889e'],
-    [-165, '#dcac56'],
-  ]) {
-    r(x + 5, 183, 3, 6, ink)
-    box(x, 188, 15, 24, color)
-    r(x + 4, 193, 7, 23, color)
-    r(x + 6, 190, 2, 19, ink)
+  r(-175, 182, 12, 14, ink)
+  r(-174, 183, 10, 13, '#c98a4b')
+  r(-172, 187, 1, 2, ink)
+  r(-167, 187, 1, 2, ink)
+  r(-171, 190, 4, 3, '#f1cf9a')
+  r(-160, 172, 5, 24, ink)
+  r(-159, 173, 3, 23, '#a3623f')
+  for (let i = 0; i < 4; i++) r(-159, 180 + i * 4, 3, 1, paper)
+  r(-161, 174, 1, 3, brass)
+  r(-155, 174, 1, 3, brass)
+  r(-153, 186, 11, 10, ink)
+  r(-152, 187, 9, 9, brass)
+  r(-149, 182, 8, 7, ink)
+  r(-148, 183, 6, 5, brass)
+  r(-146, 184, 1, 1, ink)
+  r(-142, 185, 3, 2, '#ef8a4c')
+  box(-210, 194, 76, 34, '#b98155', '#7d4f3c')
+  r(-209, 195, 74, 3, '#daa06f')
+  for (const y of [204, 214]) r(-209, y, 74, 1, '#7d4f3c')
+  for (const x of [-207, -140]) {
+    r(x, 197, 5, 28, '#96623f')
+    for (const y of [199, 208, 218]) r(x + 2, y, 1, 1, paper)
   }
-  wall(-211, 186, 75, 44)
+  // A striped scarf hangs over the edge.
+  r(-197, 192, 9, 21, ink)
+  for (let i = 0; i < 5; i++)
+    r(-196, 193 + i * 4, 7, 3, i % 2 ? paper : '#58889e')
+  label(-208, 213, 74, 'Krimskrams')
+  wall(-212, 188, 79, 42)
   for (const [x, y, color] of [
     [-65, 200, '#77c3b4'],
     [-39, 194, '#cf796c'],

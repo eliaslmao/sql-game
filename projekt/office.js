@@ -44,11 +44,12 @@ export function office(canvas, interact, progress) {
   const player = { x: 212, y: 174 },
     keys = new Set()
   const actors = [
-    // Juna stands behind the counter; players talk to her from the front.
+    // Juna stands behind the counter beside the entrance; players talk to her
+    // from the front.
     {
-      x: 263,
-      y: 117,
-      at: [263, 160],
+      x: 161,
+      y: 183,
+      at: [161, 228],
       name: 'Juna',
       color: '#f59f79',
       hair: '#783958',
@@ -66,9 +67,45 @@ export function office(canvas, interact, progress) {
   // Reachable interaction points, including the wall-mounted noticeboard.
   const furniture = [
     { name: 'Fundbüro', x: -99, y: 129, index: 31, hit: [-155, 80, 113, 44] },
-    { name: 'Pinnwand', x: 66, y: 95, index: 8, hit: [25, 45, 59, 30] },
-    { name: 'Sofa', x: 124, y: 197, index: 7, hit: [87, 202, 74, 37] },
-    { name: 'Lampe', x: 171, y: 207, index: 'lamp', hit: [161, 188, 20, 51] },
+    // Things to poke around in: index names match `poke` in game.js.
+    {
+      name: 'Krimskrams-Kiste',
+      x: -172,
+      y: 180,
+      index: 'kiste',
+      hit: [-212, 186, 78, 46],
+    },
+    {
+      name: 'Koffer',
+      x: -40,
+      y: 188,
+      index: 'koffer',
+      hit: [-67, 186, 54, 44],
+    },
+    {
+      name: 'Paketregal',
+      x: -178,
+      y: 116,
+      index: 'regal1',
+      hit: [-210, 43, 54, 64],
+    },
+    {
+      name: 'Paketregal',
+      x: -32,
+      y: 116,
+      index: 'regal2',
+      hit: [-57, 43, 46, 64],
+    },
+    {
+      name: 'Wasserspender',
+      x: 46,
+      y: 122,
+      index: 'wasser',
+      hit: [38, 80, 15, 34],
+    },
+    { name: 'Pinnwand', x: 86, y: 92, index: 8, hit: [64, 45, 59, 30] },
+    { name: 'Sofa', x: 251, y: 122, index: 7, hit: [214, 80, 74, 36] },
+    { name: 'Lampe', x: 204, y: 122, index: 'lamp', hit: [194, 79, 20, 37] },
     // Reached from the gap between the server racks and Nika's desk.
     {
       name: 'Drucker',
@@ -153,6 +190,25 @@ export function office(canvas, interact, progress) {
     r(x - 6, y - 12, 13, 7, '#76698e')
     r(x - 5, y - 11, 11, 1, '#a297b4')
   }
+  // Your own office chair, smaller than the others.
+  const shell = '#4f7fa8',
+    soft = '#7fb0d0',
+    shade = '#355a80'
+  function seat(x, y) {
+    // Turned to the viewer: cushion in front of the backrest.
+    r(x - 6, y + 8, 13, 2, '#34264455')
+    r(x - 1, y + 2, 3, 4, ink)
+    r(x - 5, y + 5, 11, 2, ink)
+    for (const a of [-6, 0, 5]) r(x + a, y + 7, 2, 2, ink)
+    r(x - 5, y - 14, 11, 11, ink)
+    r(x - 6, y - 13, 13, 10, ink)
+    r(x - 5, y - 13, 11, 10, shade)
+    r(x - 4, y - 12, 9, 8, shell)
+    r(x - 4, y - 12, 9, 1, soft)
+    for (const a of [-8, 6]) r(x + a, y - 7, 3, 6, ink)
+    box(x - 7, y - 5, 15, 8, soft, shade)
+    r(x - 6, y - 4, 13, 1, '#a9d0e6')
+  }
   function pc(x, y, active = false) {
     box(x - 6, y - 3, 13, 4, '#aaa0b2')
     r(x - 2, y - 9, 5, 7, ink)
@@ -233,11 +289,99 @@ export function office(canvas, interact, progress) {
     r(x + 1, y + 1, 6, 2, '#8a4c44')
     r(x + 8, y + 2, 2, 4, ink)
   }
+  // A three-seater seen from the front, its back against the wall.
+  function sofa(x, y) {
+    const body = '#c9545f',
+      lit = '#ea7f7c',
+      top = '#f9aa9c',
+      dark = '#96405a'
+    r(x + 1, y + 33, 72, 3, '#34264455')
+    for (const a of [x + 4, x + 65]) box(a, y + 30, 5, 5, '#a8694f', '#70443f')
+    // Backrest with softly rounded corners and three cushions.
+    r(x + 6, y, 62, 20, ink)
+    r(x + 5, y + 1, 64, 19, ink)
+    r(x + 6, y + 1, 62, 19, body)
+    r(x + 7, y + 1, 60, 1, top)
+    for (let i = 0; i < 3; i++) {
+      const a = x + 9 + i * 19
+      r(a, y + 4, 17, 14, lit)
+      r(a + 1, y + 3, 15, 1, top)
+      r(a, y + 5, 1, 12, top)
+      r(a + 16, y + 5, 1, 13, dark)
+      r(a + 8, y + 9, 1, 2, dark)
+    }
+    // Seat: the cushions catch the light, their front edge lies in shade.
+    r(x + 8, y + 17, 58, 2, dark)
+    r(x + 8, y + 19, 58, 13, ink)
+    for (let i = 0; i < 3; i++) {
+      const a = x + 9 + i * 19
+      r(a, y + 19, 18, 5, top)
+      r(a, y + 20, 18, 4, '#f29389')
+      r(a, y + 24, 18, 3, body)
+    }
+    r(x + 9, y + 28, 56, 3, dark)
+    // Arms with round tops in front of the seat.
+    for (const a of [x, x + 64]) {
+      r(a + 1, y + 10, 8, 23, ink)
+      r(a, y + 11, 10, 21, ink)
+      r(a + 1, y + 11, 8, 20, body)
+      r(a + 2, y + 11, 6, 5, lit)
+      r(a + 2, y + 11, 6, 1, top)
+      r(a + 1, y + 29, 8, 2, dark)
+    }
+    // A yellow pillow in the corner and a blanket over the other arm.
+    box(x + 11, y + 9, 12, 11, gold, '#ca824d')
+    r(x + 13, y + 11, 3, 1, light)
+    r(x + 62, y + 9, 13, 17, ink)
+    r(x + 63, y + 10, 11, 15, '#4f9a97')
+    for (const b of [12, 16, 20]) r(x + 63, y + b, 11, 2, '#a5e0cd')
+    for (let i = 0; i < 4; i++) r(x + 63 + i * 3, y + 25, 2, 2, '#a5e0cd')
+  }
   // Signs keep their centre but use a smaller plate than before.
   function label(x, y, w, s) {
     const n = Math.round(w * 0.84)
     box(x + Math.round((w - n) / 2), y + 1, n, 11, ink)
     text(s, x + w / 2, y + 8.6, gold, 6)
+  }
+  // Little wooden signs hanging on the wall. An arrow points to the next room,
+  // a click walks there. `from`: solved cases before the sign goes up.
+  const signs = [
+    { x: 25, y: 53, text: '← Fundbüro', to: [-105, 150], from: 0 },
+    { x: 285, y: 51, text: 'Technik →', to: [350, 156], from: 0 },
+    { x: 285, y: 65, text: 'Deck →', to: [350, 156], from: 3 },
+    { x: 335, y: 51, text: '← Büro', to: [285, 156], from: 0 },
+    { x: -11, y: 53, text: 'Büro →', to: [66, 150], from: 0 },
+    { x: -193, y: 39, text: '← Archiv', to: [-318, 150], from: 112 },
+    { x: -294, y: 39, text: 'Fundbüro →', to: [-105, 150], from: 112 },
+  ]
+  for (const a of signs) {
+    c.font = '700 5px Arial'
+    a.word = a.text.replace(/[←→ ]/g, '')
+    a.w = Math.ceil(c.measureText(a.word).width) + 13
+  }
+  function sign({ x, y, w, text: s, word }) {
+    const left = s[0] === '←'
+    r(x + 4, y - 3, 1, 3, '#d8c2a0')
+    r(x + w - 5, y - 3, 1, 3, '#d8c2a0')
+    box(x, y, w, 10, '#a86f52', '#7d4f43')
+    r(x + 1, y + 1, w - 2, 1, '#cf9468')
+    const a = left ? x + 3 : x + w - 8
+    r(a, y + 4, 5, 1, light)
+    for (const i of [1, 2]) {
+      const b = left ? a + i : a + 4 - i
+      r(b, y + 4 - i, 1, 1, light)
+      r(b, y + 4 + i, 1, 1, light)
+    }
+    text(word, x + w / 2 + (left ? 3.5 : -3), y + 6.4, light, 5)
+  }
+  // The header shows the current place and, smaller, the room inside it.
+  function locate(area) {
+    canvas.setAttribute('aria-label', area)
+    const where = document.querySelector('#where')
+    if (!where) return
+    const [place, part = ''] = area.split(' · ')
+    where.querySelector('b').textContent = place
+    where.querySelector('small').textContent = part
   }
   // Small name tag under a person.
   function tag(x, y, s) {
@@ -271,7 +415,7 @@ export function office(canvas, interact, progress) {
     floor(24, 81, 304, 160, '#898666', '#777555')
     floor(328, 81, 128, 160, '#74728a', '#635f78')
     r(24, 81, 432, 8, '#392b4944')
-    for (const x of [104, 224, 392]) pane(x, 41)
+    for (const x of [126, 224, 392]) pane(x, 41)
     r(24, 76, 432, 5, ink)
     r(24, 77, 432, 2, '#997f97')
     box(320, 35, 10, 99, '#dfd2d7')
@@ -279,16 +423,14 @@ export function office(canvas, interact, progress) {
     wall(316, 35, 18, 102)
     wall(316, 180, 18, 64)
     for (const y of [125, 183]) box(317, y, 16, 10, '#786795')
-    label(398, 63, 55, 'TECHNIK')
-    box(25, 45, 59, 29, '#644862')
-    r(28, 48, 53, 23, '#966963')
+    box(64, 45, 59, 29, '#644862')
+    r(67, 48, 53, 23, '#966963')
     for (let i = 0; i < 5; i++) {
-      const x = 30 + i * 10,
+      const x = 69 + i * 10,
         y = 50 + (i % 2) * 6
       box(x, y, 9, 13, [gold, light, pink, green, light][i])
       r(x + 4, y, 2, 2, ink)
     }
-    label(211, 55, 75, '◆  STUDIO  11  ◆')
     plant(304, 110)
     for (let x = 190; x < 317; x += 6)
       r(
@@ -315,23 +457,22 @@ export function office(canvas, interact, progress) {
     box(98, 88, 10, 12, light, '#d7ad98')
     for (let i = 0; i < 3; i++) r(100, 90 + i * 3, 6, 1, '#b07979')
     mug(112, 146)
-    chair(140, 144)
-    label(98, 64, 50, 'DEIN PC')
+    seat(141, 143)
     vdesk(424, 112, 58, [[26, 'left', false]])
     mug(440, 118)
-    // Reception turned round: Juna works behind it and faces the exit.
-    box(204, 120, 94, 30, '#d09873', '#965d60')
-    r(205, 121, 92, 17, '#ffdda0')
-    box(220, 110, 24, 16, '#57527a', ink)
-    for (const y of [113, 116, 119]) r(223, y, 18, 1, '#6f6a8a')
-    r(230, 126, 4, 5, ink)
-    box(224, 130, 16, 3, '#aaa0b2')
-    mug(284, 123)
-    box(250, 125, 22, 10, '#f9f2da')
-    r(253, 127, 16, 1, '#af7c73')
-    r(253, 130, 11, 1, edge)
-    label(205, 138, 51, 'EMPFANG')
-    wall(200, 116, 102, 38)
+    // Reception beside the entrance: Juna works behind it and faces the door.
+    box(102, 186, 94, 30, '#d09873', '#965d60')
+    r(103, 187, 92, 17, '#ffdda0')
+    box(118, 176, 24, 16, '#57527a', ink)
+    for (const y of [179, 182, 185]) r(121, y, 18, 1, '#6f6a8a')
+    r(128, 192, 4, 5, ink)
+    box(122, 196, 16, 3, '#aaa0b2')
+    mug(182, 189)
+    box(148, 191, 22, 10, '#f9f2da')
+    r(151, 193, 16, 1, '#af7c73')
+    r(151, 196, 11, 1, edge)
+    label(123, 204, 51, 'EMPFANG')
+    wall(98, 182, 102, 37)
     // Paper bin and water cooler under the noticeboard.
     box(27, 102, 9, 11, '#6f6a8a', '#4f4a6b')
     r(28, 101, 7, 2, '#fffaf0')
@@ -348,31 +489,40 @@ export function office(canvas, interact, progress) {
     r(446, 91, 5, 3, green)
     box(433, 96, 16, 5, '#fffaf0', '#d8cfbf')
     wall(426, 80, 30, 26)
-    // Lounge: a rug, the sofa with its back to the wall facing the room,
-    // and a side table with a reading lamp. The lamp shade is drawn live.
-    box(84, 158, 104, 66, '#806277', '#543f5d')
-    r(87, 161, 98, 60, '#aa6c75')
-    for (let x = 90; x < 182; x += 7)
-      for (const y of [164, 216]) r(x, y, 4, 2, '#d99681')
-    box(90, 206, 68, 33, '#713e55')
-    for (let i = 0; i < 3; i++)
-      box(97 + i * 18, 205, 18, 13, '#cb686e', '#a54c61')
-    box(102, 207, 11, 8, gold, '#ca824d')
-    box(94, 215, 60, 6, '#eb8080', '#bf5d6a')
-    box(94, 220, 60, 18, '#a54c61', '#713e55')
-    r(98, 227, 52, 1, '#bf5d6a')
-    for (const x of [89, 153]) box(x, 203, 8, 35, '#ed8980', '#af5766')
-    r(90, 238, 68, 2, '#34264469')
-    wall(87, 202, 74, 37)
-    box(163, 221, 16, 16, '#ae705a', '#7d4f45')
-    r(165, 223, 12, 2, '#d39265')
-    r(170, 200, 2, 22, ink)
-    wall(161, 214, 20, 25)
+    // Lounge in the back corner: the sofa on a rug, beside it a small table
+    // with a reading lamp. The lamp shade is drawn live.
+    box(214, 106, 74, 46, '#806277', '#543f5d')
+    r(217, 109, 68, 40, '#6d6590')
+    for (let x = 220; x < 282; x += 7) r(x, 145, 4, 2, '#a99bc4')
+    sofa(214, 80)
+    wall(213, 80, 76, 37)
+    box(196, 100, 16, 16, '#ae705a', '#7d4f45')
+    r(198, 102, 12, 2, '#d39265')
+    r(203, 88, 2, 13, ink)
+    wall(193, 80, 20, 37)
     // Arcade turned sideways against the wall: screen and stick face the room.
     r(25, 234, 30, 2, '#34264469')
     box(26, 184, 20, 50, '#98517c', '#6d3a5c')
     r(28, 186, 16, 5, '#ffd36e')
-    for (let i = 0; i < 4; i++) r(29 + i * 3, 214 - i * 4, 2, 12, '#b0628f')
+    for (const x of [30, 35, 40]) r(x, 188, 2, 1, '#98517c')
+    // GAMES painted down the side, letter by letter.
+    for (const [i, rows] of [
+      ['.#####', '##....', '##.###', '##..##', '.#####'],
+      ['.####.', '##..##', '######', '##..##', '##..##'],
+      ['##..##', '######', '######', '##..##', '##..##'],
+      ['######', '##....', '####..', '##....', '######'],
+      ['.#####', '##....', '.####.', '....##', '#####.'],
+    ].entries())
+      for (const [layer, color] of [
+        [1, '#5b2c4d'],
+        [0, ['#ffd472', '#ffc069', '#ffa96b', '#ff9277', '#f87f8e'][i]],
+      ])
+        rows.forEach((row, j) =>
+          [...row].forEach((k, n) => {
+            if (k === '#')
+              r(32 + n + layer, 195 + i * 7 + j + layer, 1, 1, color)
+          }),
+        )
     box(44, 192, 6, 18, '#252846')
     r(45, 194, 4, 14, green)
     r(46, 196, 1, 4, '#d9fff0')
@@ -381,7 +531,6 @@ export function office(canvas, interact, progress) {
     r(49, 203, 4, 3, pink)
     r(46, 213, 2, 1, gold)
     wall(24, 182, 32, 54)
-    plant(72, 236)
     // Coffee counter against the outer wall of the tech room.
     box(386, 210, 64, 28, '#b68270')
     r(387, 212, 62, 7, '#f2cd96')
@@ -524,8 +673,8 @@ export function office(canvas, interact, progress) {
         r(x + dx, y + dy, 3, 3, '#ec555f')
       }
   }
-  // Keep the tap history of the two remaining plants in existing saves.
-  const studioPlants = greenery.map((p, i) => ({ ...p, index: [42, 45][i] }))
+  // Keep the tap history of the remaining plant in existing saves.
+  const studioPlants = greenery.map((p) => ({ ...p, index: 42 }))
   // Archive beyond the lost-property counter. The doorway lines up with
   // the green runner. Its walls stay outside the old walkable area.
   wall(-230, 32, 15, 99)
@@ -567,7 +716,6 @@ export function office(canvas, interact, progress) {
         }
       }
     }
-    label(-377, 43, 64, 'FILMARCHIV')
     box(-381, 88, 72, 22, '#ac7057')
     box(-372, 62, 54, 30, ink)
     r(-369, 65, 48, 22, '#253f51')
@@ -584,8 +732,6 @@ export function office(canvas, interact, progress) {
       r(-443 + i * 24, 187, 11, 5, light)
       r(-441 + i * 24, 189, 7, 1, ink)
     }
-    label(-214, 116, 64, '← Archiv')
-    label(-295, 116, 73, 'Fundbüro →')
   }
   const studioWalls = tiles.slice()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -597,9 +743,9 @@ export function office(canvas, interact, progress) {
     offset: rand() * 1600,
   }))
   const windows = [
-    [104, 62],
-    [224, 54],
-    [392, 61],
+    [126, 72],
+    [224, 72],
+    [392, 72],
   ]
   function rainfall(t) {
     if (reduced.matches) t = 0
@@ -776,17 +922,17 @@ export function office(canvas, interact, progress) {
   // Reading lamp in the lounge: a warm pool of light when it is switched on.
   function lamp() {
     if (lampOn) {
-      const g = c.createRadialGradient(171, 204, 3, 171, 210, 52)
+      const g = c.createRadialGradient(204, 90, 3, 204, 96, 52)
       g.addColorStop(0, 'rgba(255, 214, 140, 0.4)')
       g.addColorStop(0.55, 'rgba(255, 196, 120, 0.14)')
       g.addColorStop(1, 'rgba(255, 196, 120, 0)')
       c.fillStyle = g
-      c.fillRect(119, 152, 104, 92)
+      c.fillRect(152, 38, 104, 110)
     }
     for (let j = 0; j < 5; j++)
       r(
-        166 - j,
-        190 + j * 2,
+        199 - j,
+        78 + j * 2,
         10 + j * 2,
         2,
         lampOn
@@ -797,7 +943,7 @@ export function office(canvas, interact, progress) {
             ? '#7d6157'
             : '#b8a78d',
       )
-    r(161, 199, 20, 1, ink)
+    r(194, 87, 20, 1, ink)
   }
   function sleepingHero(world, t) {
     const age = Date.now() - world.sleepStart
@@ -885,7 +1031,7 @@ export function office(canvas, interact, progress) {
       }
       tiles.length = greenery.length = 0
       if (!scene) greenery.push(...studioPlants)
-      canvas.setAttribute('aria-label', names[scene])
+      locate(names[scene])
       if (!scene) tiles.push(...studioWalls)
       else if (scene === 1) cache = town(wall)
       else {
@@ -897,6 +1043,7 @@ export function office(canvas, interact, progress) {
           vdesk,
           flip,
           chair,
+          seat,
           label,
           text,
           pane,
@@ -1033,13 +1180,15 @@ export function office(canvas, interact, progress) {
             ? 'Studio 11 · Archiv'
             : player.x < 15
               ? 'Studio 11 · Fundbüro'
-              : 'Studio 11'
-        if (canvas.getAttribute('aria-label') !== area)
-          canvas.setAttribute('aria-label', area)
+              : player.x > 325
+                ? 'Studio 11 · Technik'
+                : 'Studio 11'
+        if (canvas.getAttribute('aria-label') !== area) locate(area)
         c.drawImage(bg, -wingWidth, 0, 480 + wingWidth, 288)
         if (archiveOpen && cameraX < 0) archive(t, done >= 121)
-        if (player.x >= 15) label(3, 116, 63, '← Fundbüro')
-        else label(-27, 116, 69, 'Empfang →')
+        // Signs of the west wing stay hidden until the camera gets there.
+        for (const a of signs)
+          if (a.from <= done && (a.x > 0 || cameraX < 0)) sign(a)
         if (cameraX < 0) {
           const stars = Array.from({ length: 10 }, (_, i) =>
             side['star' + i] ? '★' : '·',
@@ -1306,9 +1455,9 @@ export function office(canvas, interact, progress) {
     }
     lamp()
     if (films >= 1) {
-      box(111, 160, 26, 21, '#624674')
-      r(116, 163, 8, 7, gold)
-      text(side.film4 === 2 ? 'MORGEN' : 'KINO', 124, 177, light, 6)
+      box(66, 178, 26, 21, '#624674')
+      r(71, 181, 8, 7, gold)
+      text(side.film4 === 2 ? 'MORGEN' : 'KINO', 79, 195, light, 6)
     }
 
     if (films >= 5)
@@ -1330,13 +1479,7 @@ export function office(canvas, interact, progress) {
       r(127, 98, 2, 4, gold)
       r(124, 102, 8, 2, ink)
     }
-    if (done >= 12) label(214, 55, 72, 'SHUTTLE · 32')
-    if (done >= 30) label(214, 55, 72, 'FILM · 35 MM')
-    if (done >= 43) label(214, 55, 72, 'PREMIERE')
-    if (done >= 62) label(214, 55, 72, 'LIVE · DECK')
-    if (done >= 83) label(214, 55, 72, 'EINLASS')
     if (done >= 86) {
-      label(214, 55, 72, done > 86 ? 'FESTIVAL' : 'AUSVERKAUFT')
       // Confetti on premiere night; Act III starts with a tidy office.
       if (done === 86)
         for (let i = 0; i < 65; i++)
@@ -1347,9 +1490,6 @@ export function office(canvas, interact, progress) {
             3,
             [gold, pink, green][i % 3],
           )
-    }
-    if (done >= 3) {
-      label(283, 181, 39, 'DECK →')
     }
     for (let i = 0; i < Math.max(0, 4 - done); i++)
       person({
@@ -1403,8 +1543,6 @@ export function office(canvas, interact, progress) {
       if (errand.place === 'Ida') marker(ida, t, '✉')
       if (Math.hypot(player.x - ida.x, player.y - ida.y) < 25)
         nearby = { name: 'Ida', index: 'ida' }
-      if (done >= 135) label(215, 75, 70, 'VORVERKAUF')
-      else if (done >= 121) label(215, 75, 70, 'KATALOG · 1996')
     }
     if (errand.place === 'Mira') person(mira)
     me(world, dt, stride ? foot : 0)
@@ -1432,10 +1570,10 @@ export function office(canvas, interact, progress) {
       else if (who >= 0 && target !== who) marker(actors[who], t, '✉')
     }
     if (side.star5) label(288, 80, 31, 'SIR BLATT')
-    if (side.star9) text('★', 270, 136, gold, 9)
+    if (side.star9) text('★', 175, 202, gold, 9)
     if (done >= 86) {
-      box(35, 51, 14, 9, light)
-      text('417', 42, 58, ink, 5)
+      box(74, 51, 14, 9, light)
+      text('417', 81, 58, ink, 5)
     }
     for (let j = 0; j < 3; j++)
       r(
@@ -1454,6 +1592,16 @@ export function office(canvas, interact, progress) {
         1,
         errand.down ? (Math.floor(t / 400) % 2 ? '#ff6b6b' : '#7a2f3f') : green,
       )
+    const pouring = t - (errand.wateredAt ?? -1e9)
+    if (pouring >= 0 && pouring < 1600)
+      for (let i = 0; i < 4; i++)
+        r(
+          42 + ((i * 3) % 7),
+          91 - ((Math.floor(pouring / 70) + i * 3) % 10),
+          i % 2 ? 1 : 2,
+          i % 2 ? 1 : 2,
+          '#f2fcff',
+        )
     const printing = t - (errand.printedAt ?? -1e9)
     if (printing >= 0 && printing < 1800) {
       const out = Math.round(Math.min(1, printing / 900) * 7)
@@ -1569,19 +1717,16 @@ export function office(canvas, interact, progress) {
       if (archiveOpen) {
         if (Math.abs(x - ida.x) <= 14 && y >= ida.y - 44 && y <= ida.y + 12)
           return walk(ida.x, ida.y, 21, () => interact('ida'))
-        if (y >= 115 && y <= 133) {
-          if (x >= -214 && x <= -150) return walk(-318, 150, 5)
-          if (x >= -295 && x <= -222) return walk(-105, 150, 5)
-        }
       }
-      const inWing = player.x < 15
-      if (
-        y >= 116 &&
-        y <= 131 &&
-        x >= (inWing ? -27 : 3) &&
-        x <= (inWing ? 42 : 66)
+      const way = signs.find(
+        (a) =>
+          a.from <= progress().done &&
+          x >= a.x - 2 &&
+          x <= a.x + a.w + 2 &&
+          y >= a.y - 4 &&
+          y <= a.y + 11,
       )
-        return walk(inWing ? 66 : -105, 150, 5)
+      if (way) return walk(...way.to, 5)
       const object = furniture.find(
         ({ hit: [a, b, w, h] }) => x >= a && x <= a + w && y >= b && y <= b + h,
       )
@@ -1687,9 +1832,13 @@ export function office(canvas, interact, progress) {
       !scene &&
       spots.find(
         (a) =>
-          Math.abs(a.x - x) < (a.x === 151 ? 28 : 18) &&
-          y > a.y - (a.x === 151 ? 55 : 43) &&
-          y < a.y + 12,
+          (Math.abs(a.x - x) < 18 && y > a.y - 43 && y < a.y + 12) ||
+          // The whole arcade cabinet, not just the spot in front of it.
+          (a.name === 'Spielautomat' &&
+            x >= 26 &&
+            x <= 56 &&
+            y >= 184 &&
+            y <= 234),
       )
     if (a) walk(...(a.at || [a.x, a.y]), 24, () => interact(spots.indexOf(a)))
   }

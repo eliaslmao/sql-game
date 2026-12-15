@@ -9,6 +9,7 @@ import {
   greetings,
   closingText,
 } from './office-lines.js'
+import { finds, things } from './poke.js'
 import { routes } from './hunt.js'
 import { scenes as films } from './breaks.js'
 // Local inventory only. Repeated lines of the same speaker share a recording.
@@ -149,6 +150,12 @@ for (let n = 0; n < 60; n++)
 for (const [i, line] of greetings.entries()) add('plausch', i, i, line)
 for (const [i, line] of [...plantLines, ...sofaLines, ...rackLines].entries())
   add('buero', i, 4, line)
+// New lines wait for a recording, marked by a text instead of a number.
+for (const [i, line] of [
+  ...finds.map((f) => f[1]),
+  ...Object.values(things).flatMap((t) => t[2]),
+].entries())
+  add('krims', String(i), 4, line)
 for (const [i, [, name, line, , , end1, end2]] of films.entries()) {
   add('film', i, cast.indexOf(name), line)
   for (const end of [end1, end2]) add('filmende', i, 4, end)

@@ -6,9 +6,11 @@ import { missions } from './campaign.js'
 import { readBook } from './plan.mjs'
 test('Jeder Knoten hat einen eigenen Platz und einen Weg zur Mitte', () => {
   assert.deepEqual(positions.start, [0, 0])
-  assert.equal(Object.keys(positions).length, nodes.length)
+  // The crew has its own page, branch 6 is not drawn in the tree.
+  const shown = nodes.filter((n) => n[6] !== 6)
+  assert.equal(Object.keys(positions).length, shown.length)
   const cells = new Set()
-  for (const n of nodes) {
+  for (const n of shown) {
     const k = n[0],
       xy = positions[k]
     assert.ok(xy, k)

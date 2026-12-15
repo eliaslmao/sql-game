@@ -29,8 +29,11 @@ export function market({ r, box, floor, wall, text, pane, person }, rank) {
       r(x, y + 5, 2, 3, cream)
     }
   }
-  box(189, 44, 102, 20, ink, '#bb8059')
-  text('NACHTMARKT', 240, 57, gold, 9)
+  // A small wooden sign on the string of lamps.
+  for (const x of [222, 257]) r(x, 42, 1, 8, '#d8c2a0')
+  box(215, 49, 50, 12, '#a86f52', '#7d4f43')
+  r(216, 50, 48, 1, '#cf9468')
+  text('Nachtmarkt', 240, 57, cream, 6)
   function fruit(x, y, i) {
     const c = ['#ec555f', '#ffac43', '#9dcf5a', '#b48cd9'][i]
     r(x - 1, y - 4, 2, 2, ink)

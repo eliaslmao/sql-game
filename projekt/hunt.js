@@ -103,14 +103,15 @@ export const routes = [
   ],
 ]
 export const places = [
-  [118, 212, 'Sofa'],
-  [54, 60, 'Pinnwand'],
+  [251, 98, 'Sofa'],
+  [91, 60, 'Pinnwand'],
   [353, 86, 'Server'],
   [121, 134, 'Tastatur'],
   [248, 246, 'Eingang'],
   [304, 96, 'Pflanze'],
   [409, 206, 'Tasse'],
-  [241, 50, 'Fenster'],
+  // The window behind the reception.
+  [154, 50, 'Fenster'],
 ]
 // Lost-property counter: brass sign, kraft-paper tags and stamped index cards.
 const counter = (stars, body, foot = '') =>

@@ -99,7 +99,7 @@ try {
   await p.click('[data-look=time2]')
   assert.match(await p.innerText('.skillinfo'), /Zeitpolster II/)
   await act('close')
-  await point(72, 228)
+  await point(304, 100)
   await p.waitForSelector('#talk:not([hidden])')
   for (let j = 0; j < 3; j++) {
     if (j) {
@@ -128,7 +128,7 @@ try {
   await act('close')
   await patch(0, 1)
   await shot('assistance')
-  await point(263, 110)
+  await point(161, 174)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
   await p.click('[data-choice="0"]')

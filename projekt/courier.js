@@ -382,9 +382,14 @@ export function courier({
     query.check = check
   }
 
+  // The bag: a fixed grid of slots. A click on an item shows its note.
+  const SLOTS = 12
+  let picked = 0
   function bagPanel() {
     const now = active(w, solved())
     const list = bag(w)
+    const past = chains.filter((c) => finished(w, c.id))
+    picked = Math.min(picked, Math.max(0, list.length - 1))
     panel(
       'Tasche',
       (now
@@ -395,30 +400,29 @@ export function courier({
           esc(now.step.goal) +
           '</p></div>'
         : '') +
-        (list.length
-          ? list
-              .map(
-                (x) =>
-                  '<section class="bagitem"><span class="icon">' +
-                  icons[x.item] +
-                  '</span><div><h2>' +
-                  esc(items[x.item].name) +
-                  '</h2><p>' +
-                  esc(items[x.item].note) +
-                  '</p>' +
-                  (x.result
-                    ? '<div class="printout">' +
-                      table(x.result.columns, x.result.values) +
-                      '</div>'
-                    : '') +
-                  '</div></section>',
-              )
-              .join('')
-          : '<p>Deine Tasche ist leer.</p>') +
-        (chains.some((c) => finished(w, c.id))
-          ? '<p class="dim">Erledigt:</p>' +
-            chains
-              .filter((c) => finished(w, c.id))
+        '<div class="slots">' +
+        Array.from({ length: Math.max(SLOTS, list.length) }, (_, i) => {
+          const x = list[i]
+          if (!x) return '<span class="slot" aria-hidden="true"></span>'
+          const name = esc(items[x.item].name)
+          return (
+            '<button class="slot" data-slot="' +
+            i +
+            '" title="' +
+            name +
+            '" aria-label="' +
+            name +
+            '">' +
+            (icons[x.item] ?? icons.liste) +
+            '</button>'
+          )
+        }).join('') +
+        '</div><div id="bagnote" aria-live="polite"></div>' +
+        (past.length
+          ? '<details class="errandlog"><summary>Erledigte Botengänge · ' +
+            past.length +
+            '</summary>' +
+            past
               .map(
                 (c) =>
                   '<details><summary>' +
@@ -438,10 +442,30 @@ export function courier({
                     .join('') +
                   '</details>',
               )
-              .join('')
-          : '') +
-        row(btn('close', 'Zu', true)),
+              .join('') +
+            '</details>'
+          : ''),
     )
+    const slots = [...document.querySelectorAll('[data-slot]')]
+    const pick = (i) => {
+      picked = i
+      const x = list[i]
+      for (const [j, slot] of slots.entries())
+        slot.setAttribute('aria-pressed', String(i === j))
+      document.querySelector('#bagnote').innerHTML =
+        '<h2>' +
+        esc(items[x.item].name) +
+        '</h2><p>' +
+        esc(items[x.item].note) +
+        '</p>' +
+        (x.result
+          ? '<div class="printout">' +
+            table(x.result.columns, x.result.values) +
+            '</div>'
+          : '')
+    }
+    for (const [i, slot] of slots.entries()) slot.onclick = () => pick(i)
+    if (list.length) pick(picked)
   }
 
   // Bag button and the current errand above the footer.

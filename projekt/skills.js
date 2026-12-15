@@ -653,6 +653,8 @@ export const owned = (w, k) => k === 'start' || !!w.skills[k]
 export const tier = (w, keys) => keys.filter((k) => w.skills[k]).length
 export const crewKeys = ['start', 'juna', 'nika', 'milo']
 export const unlocked = (w, i) => owned(w, crewKeys[i])
+// Skills above the own level keep their effect and price secret.
+export const secret = (w, k, lv) => !owned(w, k) && lv < node(k)[4]
 // Why a node cannot be bought yet, or '' if it can.
 export function blocker(w, k, lv) {
   const [, , wp, coins, min, parent] = node(k)
@@ -671,46 +673,63 @@ export function buySkill(w, k, lv = 86) {
   w.skills[k] = true
   return true
 }
-// Grid offsets from the shared starting point, in branch order.
+// Places in steps from the middle, [right, down]. Every branch has its own
+// corner: a hub with straight rows that lead away from it.
 export const positions = { start: [0, 0] }
-const lines = [
+for (const [x, y, dx, dy, keys] of [
+  // Energie, up left
   [-2, -1, -1, 0, 'kon1 kon2 kon3 kon4'],
-  [-2, -2, -1, 0, 'coffee refill1 refill2'],
-  [-3, -3, -1, 0, 'brew1 brew2'],
-  [-2, -3, 0, 0, 'espresso1'],
-  [-2, -4, 0, 0, 'espresso2'],
-  [-1, -2, 0, -1, 'time1 time2 time3 time4'],
-  [-2, -5, -1, 0, 'time5 flow'],
-  [0, -4, 1, -1, 'freeze1 freeze2 freeze3'],
-  [0, -2, 0, -1, 'serie1 serie2'],
-  [1, -2, 1, -1, 'shoes sprint light'],
-  [2, -2, 1, 0, 'stride'],
-  [1, -3, 1, 0, 'endure'],
-  [2, -1, 1, 0, 'tab1 tab2 tab3'],
-  [2, 1, 1, 1, 'think schema example solution'],
-  [4, 2, 1, 0, 'sale1 sale2'],
-  [4, 4, 0, 1, 'vmain vside'],
+  [-2, -3, -1, 0, 'coffee refill1 refill2'],
+  [-3, -4, -1, 0, 'brew1 brew2'],
+  [-3, -2, -1, 0, 'espresso1 espresso2'],
+  // Editor, straight up
+  [0, -2, 0, -1, 'tab1 tab2 tab3'],
+  // Zeit, up right
+  [2, -2, 1, 0, 'time1 time2 time3 time4 time5'],
+  [6, -1, 0, 0, 'flow'],
+  [4, -3, 1, 0, 'freeze1 freeze2 freeze3'],
+  [3, -1, 1, 0, 'serie1 serie2'],
+  // Hilfe, right and down right
   [2, 0, 1, 0, 'phone mem3 mem5 mem8'],
-  [-2, 0, -1, 0, 'wd1 wd2 wd3 wd4 wd5 wd6 overflow'],
+  [2, 2, 1, 0, 'think schema example solution'],
+  [4, 1, 1, 0, 'sale1 sale2'],
+  [5, 3, 1, 0, 'vmain vside'],
+  // Bewegung, straight down
+  [0, 2, 0, 1, 'shoes endure'],
+  [-1, 3, 0, 1, 'sprint light'],
+  [1, 3, 0, 0, 'stride'],
+  // Ertrag, left and down left
+  [-2, 0, -1, 0, 'wd1 wd2 wd3 wd4 wd5'],
+  [-6, 1, 0, 1, 'wd6 overflow'],
   [-2, 1, -1, 0, 'coin1 coin2 coin3'],
-  [-1, 2, -1, 1, 'neugier1 neugier2 neugier3'],
-  [-2, 2, 0, 0, 'fokus'],
-  [1, 2, 1, 1, 'juna nika milo'],
-]
-for (const [x, y, dx, dy, list] of lines)
-  list
+  [-2, 2, -1, 0, 'neugier1 neugier2 neugier3'],
+  [-3, 3, 0, 0, 'fokus'],
+])
+  keys
     .split(' ')
     .forEach((key, i) => (positions[key] = [x + i * dx, y + i * dy]))
 const captions = [
-  [-6.1, -2],
-  [-2.55, -6],
-  [4.2, -4.8],
-  [6.9, -1],
-  [6.9, 2],
-  [-6.3, 1],
-  [2, 4.7],
+  [-5.3, -3],
+  [2.6, -3.2],
+  [1.15, 4],
+  [1.15, -4],
+  [3.2, 3.2],
+  [-4.7, 3],
 ]
+// The same names on upright screens, already turned.
+const uprightCaptions = [
+  [3, -5.3],
+  [3.2, 2.6],
+  [-3.4, -2.05],
+  [3.1, 1],
+  [-3.2, 3.2],
+  [-3, -4.7],
+]
+// Size of the tree in steps.
+const COLS = 12
+const ROWS = 8
 const shapes = {
+  lock: 'M4 1h8v1h1v5h1v8H2V7h1V2h1zM5 3v4h6V3zM7 9v2h-1v2h4v-2H9V9z',
   start:
     'M1 3h5v1h2v1h1V4h2V3h5v11h-5v1h-2v1H7v-1H5v-1H1z M3 5v7h3v1h1V6H6V5z M10 6v7h1v-1h3V5h-3v1z',
   spark:
@@ -761,8 +780,6 @@ export const cost = (n, token = coin, mark = gem) =>
   [n[2] ? n[2] + ' ' + mark : '', n[3] ? n[3] + ' ' + token : '']
     .filter(Boolean)
     .join(' ')
-const point = ([x, y]) => [50 + x * 5, 50 + y * 5]
-const xy = (k) => point(positions[k])
 export function skillWindow(w, lv, tab, body) {
   const tabs = [
     ['tree', 'Skills'],
@@ -779,17 +796,11 @@ export function treeHTML(w, lv) {
   const edges = skills
     .slice(1)
     .map((n) => {
-      const [x1, y1] = xy(n[5]),
-        [x2, y2] = xy(n[0])
       return (
-        '<line x1="' +
-        x1 +
-        '" y1="' +
-        y1 +
-        '" x2="' +
-        x2 +
-        '" y2="' +
-        y2 +
+        '<line data-from="' +
+        n[5] +
+        '" data-to="' +
+        n[0] +
         '" stroke="' +
         (owned(w, n[0]) ? tint(n) : owned(w, n[5]) ? '#9283af' : '#494560') +
         '" stroke-width="2.5" vector-effect="non-scaling-stroke" />'
@@ -798,20 +809,17 @@ export function treeHTML(w, lv) {
     .join('')
   const buttons = skills
     .map((n) => {
-      const [k, name, , , min, parent] = n,
-        [x, y] = xy(k)
+      const [k, name, , , min, parent] = n
       const have = owned(w, k),
+        hidden = secret(w, k, lv),
         open = !have && owned(w, parent) && lv >= min,
         affordable = open && !blocker(w, k, lv)
       return (
         '<button class="star ' +
         (have ? 'lit' : open ? 'open' : 'sealed') +
         (affordable ? ' ready' : '') +
-        '" style="left:' +
-        x +
-        '%;top:' +
-        y +
-        '%;--tint:' +
+        (hidden ? ' secret' : '') +
+        '" style="--tint:' +
         tint(n) +
         '" data-node="' +
         k +
@@ -820,34 +828,28 @@ export function treeHTML(w, lv) {
         ' · ' +
         (have
           ? 'aktiv'
-          : cost(n, 'Münzen', 'WP') + (lv < min ? ' · ab Level ' + min : '')) +
+          : hidden
+            ? 'gesperrt, ab Level ' + min
+            : cost(n, 'Münzen', 'WP')) +
         '">' +
-        icon(k) +
-        (have
-          ? '<i>✓</i>'
-          : lv < min && owned(w, parent)
-            ? '<i>' + min + '</i>'
-            : '') +
+        icon(hidden ? 'lock' : k) +
+        (have ? '<i>✓</i>' : hidden ? '<i>Level ' + min + '</i>' : '') +
         '</button>'
       )
     })
     .join('')
   const labels = branches
     .slice(0, 6)
-    .map(([name, color], b) => {
-      const [x, y] = point(captions[b])
-      return (
-        '<b class="region" style="left:' +
-        x +
-        '%;top:' +
-        y +
-        '%;color:' +
+    .map(
+      ([name, color], b) =>
+        '<b class="region" data-caption="' +
+        b +
+        '" style="color:' +
         color +
         '">' +
         name +
-        '</b>'
-      )
-    })
+        '</b>',
+    )
     .join('')
   return skillWindow(
     w,
@@ -908,6 +910,7 @@ export function wireTree(w, lv, initial = 'start') {
       [, name, , , min, parent, , desc] = n
     const have = owned(w, k),
       why = blocker(w, k, lv)
+    const hidden = secret(w, k, lv)
     const links = k === 'start' ? [] : nodes.filter((child) => child[5] === k)
     const action = have
       ? '<strong>Aktiv</strong>'
@@ -922,10 +925,19 @@ export function wireTree(w, lv, initial = 'start') {
           : '<strong>Zum Freischalten anklicken</strong>'
     info.style.setProperty('--tint', tint(n))
     info.classList.toggle('pinned', pin)
-    info.innerHTML = `${pin ? '<button type="button" class="dismiss" aria-label="Hinweis schließen">×</button>' : ''}<div class="skillname">${icon(k)}<b>${name}</b></div>
-    <p>${desc}</p>
-    ${!have ? '<div class="price">' + cost(n) + (min > 1 ? ' · Level ' + min : '') + '</div>' : ''}
-    ${action}
+    info.classList.toggle('secret', hidden)
+    info.innerHTML = `${pin ? '<button type="button" class="dismiss" aria-label="Hinweis schließen">×</button>' : ''}<div class="skillname">${icon(hidden ? 'lock' : k)}<b>${name}</b></div>
+    ${
+      hidden
+        ? '<strong>Freigeschaltet ab Level ' + min + '</strong>'
+        : '<p>' +
+          desc +
+          '</p>' +
+          (have || k === 'start'
+            ? ''
+            : '<div class="price">' + cost(n) + '</div>') +
+          action
+    }
     ${pin && parent ? '<div class="future"><button data-look="' + parent + '">← ' + node(parent)[1] + '</button>' + links.map((child) => '<button data-look="' + child[0] + '">' + child[1] + ' →</button>').join('') + '</div>' : ''}`
     info.hidden = false
     button.setAttribute('aria-describedby', info.id)
@@ -988,27 +1000,74 @@ export function wireTree(w, lv, initial = 'start') {
   }
   new ResizeObserver(position).observe(pane)
 }
+// At the smallest zoom the whole tree fits with room to spare. The stars reach
+// further than the window, so the view can still be moved a little. On upright
+// screens the tree turns by 90 degrees.
+const MIN_ZOOM = 0.34
+const MAX_ZOOM = 1.5
+// The last view. Buying a skill redraws the tree without moving the camera.
+let last
 function panZoom(pane, sky, initial, hide) {
   const scaleLabel = document.querySelector('[data-zoom=fit]')
-  const fit = () =>
-    Math.min(1.2, pane.clientWidth / 1210, pane.clientHeight / 916)
-  let z = Math.max(0.6, fit()),
+  let z = 0.75,
     dx = 0,
     dy = 0,
+    width = 0,
+    height = 0,
+    upright = false,
     moved = false
   const pointers = new Map()
+  let stepX = 0,
+    stepY = 0
+  const turn = ([x, y]) => (upright ? [-y, x] : [x, y])
+  const place = (at) => {
+    const [x, y] = at
+    return [50 + ((x * stepX) / width) * 100, 50 + ((y * stepY) / height) * 100]
+  }
+  function layout() {
+    const w = pane.clientWidth / MIN_ZOOM,
+      h = pane.clientHeight / MIN_ZOOM
+    upright = w < h
+    const [cols, rows] = upright ? [ROWS, COLS] : [COLS, ROWS]
+    stepX = Math.max(132, (w * 0.74) / cols)
+    stepY = Math.max(120, (h * 0.72) / rows)
+    width = Math.max(w * 1.35, cols * stepX + 560)
+    height = Math.max(h * 1.35, rows * stepY + 560)
+    sky.style.width = width + 'px'
+    sky.style.height = height + 'px'
+    const put = (el, at) => {
+      const [x, y] = place(at)
+      el.style.left = x + '%'
+      el.style.top = y + '%'
+    }
+    for (const el of sky.querySelectorAll('[data-node]'))
+      put(el, turn(positions[el.dataset.node]))
+    for (const el of sky.querySelectorAll('[data-caption]'))
+      put(el, (upright ? uprightCaptions : captions)[el.dataset.caption])
+    for (const el of sky.querySelectorAll('line'))
+      for (const [end, k] of [
+        [1, el.dataset.from],
+        [2, el.dataset.to],
+      ]) {
+        const [x, y] = place(turn(positions[k]))
+        el.setAttribute('x' + end, x)
+        el.setAttribute('y' + end, y)
+      }
+  }
   const draw = () => {
     hide()
     sky.style.setProperty(
       '--label-size',
-      Math.min(38, Math.max(22, 21 / z)) + 'px',
+      Math.min(upright ? 40 : 50, Math.max(24, 17 / z)) + 'px',
     )
     sky.style.setProperty(
       '--badge-size',
-      Math.min(24, Math.max(16, 15 / z)) + 'px',
+      Math.min(upright ? 27 : 32, Math.max(15, 11 / z)) + 'px',
     )
-    dx = Math.max(-630 * z, Math.min(630 * z, dx))
-    dy = Math.max(-525 * z, Math.min(525 * z, dy))
+    const mx = Math.max(0, (width * z - pane.clientWidth) / 2),
+      my = Math.max(0, (height * z - pane.clientHeight) / 2)
+    dx = Math.max(-mx, Math.min(mx, dx))
+    dy = Math.max(-my, Math.min(my, dy))
     sky.style.transform =
       'translate(-50%,-50%) translate(' +
       dx +
@@ -1018,23 +1077,29 @@ function panZoom(pane, sky, initial, hide) {
       z +
       ')'
     scaleLabel.textContent = Math.round(z * 100) + '%'
+    last = { z, dx, dy }
+  }
+  // Distance of a skill from the middle of the sky, in unscaled pixels.
+  const offset = (k) => {
+    const [x, y] = turn(positions[k])
+    return [x * stepX, y * stepY]
   }
   const center = (k) => {
-    const [x, y] = positions[k]
-    dx = -x * 70 * z
-    dy = -y * 70 * z
+    const [x, y] = offset(k)
+    dx = -x * z
+    dy = -y * z
     draw()
   }
   const reveal = (k) => {
-    const [x, y] = positions[k]
+    const [x, y] = offset(k)
     if (
-      Math.abs(x * 70 * z + dx) > pane.clientWidth / 2 - 32 ||
-      Math.abs(y * 70 * z + dy) > pane.clientHeight / 2 - 32
+      Math.abs(x * z + dx) > pane.clientWidth / 2 - 32 ||
+      Math.abs(y * z + dy) > pane.clientHeight / 2 - 32
     )
       center(k)
   }
   const zoom = (factor, x = 0, y = 0) => {
-    const next = Math.min(2, Math.max(Math.min(fit(), 0.28), z * factor))
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * factor))
     dx = x + ((dx - x) * next) / z
     dy = y + ((dy - y) * next) / z
     z = next
@@ -1044,10 +1109,10 @@ function panZoom(pane, sky, initial, hide) {
     button.onclick = () => {
       const a = button.dataset.zoom
       if (a === 'fit') {
-        z = fit()
+        z = MIN_ZOOM
         center('start')
       } else if (a === 'home') {
-        z = 0.85
+        z = 0.75
         center('start')
       } else zoom(a === 'in' ? 1.25 : 0.8)
     }
@@ -1121,6 +1186,20 @@ function panZoom(pane, sky, initial, hide) {
   pane.onscroll = () => {
     pane.scrollLeft = pane.scrollTop = 0
   }
-  center(initial)
+  const kept = initial === 'start' ? null : last
+  layout()
+  if (kept) {
+    ;({ z, dx, dy } = kept)
+    draw()
+    reveal(initial)
+  } else center(initial)
+  let size = pane.clientWidth + 'x' + pane.clientHeight
+  new ResizeObserver(() => {
+    const now = pane.clientWidth + 'x' + pane.clientHeight
+    if (now === size || !pane.clientWidth) return
+    size = now
+    layout()
+    draw()
+  }).observe(pane)
   return { center, reveal, dragging: () => pointers.size > 0 }
 }

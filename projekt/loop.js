@@ -13,6 +13,7 @@ import {
   node,
   cost,
   blocker,
+  secret,
   crewKeys,
   treeHTML,
   wireTree,
@@ -32,6 +33,9 @@ const perks = [
   ['Stammkunden', 'Nachtzuschlag', 'Großauftrag'],
   ['Schnittplatz', 'Regiepult', 'Premierenbonus'],
 ]
+// The shackle and the body move on their own when the lock opens.
+const padlock =
+  '<svg viewBox="0 0 24 28" aria-hidden="true" shape-rendering="crispEdges"><g class="shackle"><path fill="#302745" d="M6 2h12v2h2v12h-6V8h-4v8H4V4h2z"/><path fill="#c9c4d6" d="M7 4h10v1h1v10h-2V7h-1V6H9v1H8v8H6V5h1z"/></g><path fill="#302745" d="M1 12h22v15H1z"/><path fill="#ffcb74" d="M2 13h20v13H2z"/><path fill="#ffe7a4" d="M2 13h20v2H2z"/><path fill="#c98a3c" d="M2 24h20v2H2z"/><path fill="#302745" d="M10 17h4v3h-1v3h-2v-3h-1z"/></svg>'
 // Skill prices of the first skilltree, refunded once as coins.
 const oldPrices = {
   spark: 20,
@@ -370,20 +374,12 @@ export function loop({
           price = upgradeCost(rank),
           jobs = w.rep[b]
         const ready = jobs > rank && w.coins >= price
-        const next =
-          rank === 3
-            ? 'Voll ausgebaut'
-            : jobs <= rank
-              ? 'Noch ' +
-                (rank + 1 - jobs) +
-                (rank === jobs ? ' Auftrag' : ' Aufträge')
-              : w.coins < price
-                ? 'Noch ' + (price - w.coins) + ' Münzen'
-                : 'Ausbau möglich'
+        const wait =
+          jobs <= rank ? 'Erledige hier zuerst einen weiteren Auftrag.' : ''
         const effect = [
-          '+14 Münzen pro Auftrag zu Hause',
-          '+10 Münzen am Markt und +4 an allen drei Orten',
-          '+10 Münzen pro Auftrag in Studio 12',
+          '+14 ' + coin + ' pro Auftrag zu Hause',
+          '+10 ' + coin + ' am Markt und +4 ' + coin + ' an allen drei Orten',
+          '+10 ' + coin + ' pro Auftrag in Studio 12',
         ][b]
         const art = [
           'M1 8h2V6h2V4h2V2h2v2h2v2h2v2h2v2h-2v5H9v-5H7v5H3v-5H1z',
@@ -392,11 +388,10 @@ export function loop({
         ][b]
         return `<section class="skillcard" style="--tint:${['#efb1d0', '#86e6bb', '#91c9ff'][b]}">
       <div class="emblem"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${art}"/></svg></div>
-      <h2>${['Zuhause', 'Markt', 'Studio 12'][b]}</h2><b>${name} · ${rank}/3</b>
-      <p>${effect} je Stufe.</p>
+      <h2>${['Zuhause', 'Markt', 'Studio 12'][b]}</h2><b>${name} · Level ${rank}/3</b>
+      <p>${effect} je Level.</p>
       <ol>${perks[b].map((p, i) => `<li class="${rank > i ? 'lit' : ''}">${rank > i ? '✓' : i + 1}　${p}</li>`).join('')}</ol>
-      <small>${jobs} ${jobs === 1 ? 'Auftrag' : 'Aufträge'} · ${next}</small>
-      ${rank < 3 ? `<button data-a="buy-${b}" ${ready ? '' : 'disabled'}>Ausbauen · ${coin} ${price}</button>` : '<strong>✓ Fertig</strong>'}
+      ${rank < 3 ? `<button data-a="buy-${b}" ${ready ? '' : 'disabled'} title="${wait}">Ausbauen · ${coin} ${price}</button>` : '<strong>✓ Fertig</strong>'}
       </section>`
       })
       .join('')
@@ -406,7 +401,7 @@ export function loop({
         w,
         lv(),
         'upgrades',
-        '<div class="collection"><h1>Orte ausbauen</h1><p>Erledige Rollenaufträge vor Ort. Nach dem ersten, zweiten und dritten Auftrag kannst du jeweils eine Stufe kaufen.</p><div class="roster sites">' +
+        '<div class="collection"><h1>Orte ausbauen</h1><p>Erledige Rollenaufträge vor Ort. Nach dem ersten, zweiten und dritten Auftrag kannst du den Ort jeweils um ein Level ausbauen.</p><div class="roster sites">' +
           cards +
           '</div></div>',
       ),
@@ -421,21 +416,31 @@ export function loop({
     wireTree(w, lv(), k)
   }
   function team(focus) {
+    const fresh = []
     const cards = heroes
       .map((name, i) => {
         const k = crewKeys[i],
           skill = node(k),
           known = unlocked(w, i),
-          why = blocker(w, k, lv())
+          why = blocker(w, k, lv()),
+          locked = secret(w, k, lv())
+        // The lock opens once, the first time the crew is seen at its level.
+        const opening = i > 0 && !locked && !known && !w.opened?.[k]
+        if (opening) fresh.push(k)
         const next = 3 - (w.xp[i] % 3)
-        return `<section class="skillcard ${focus === i ? 'chosen' : ''}" style="--tint:${['#ffdc87', '#ffab9d', '#b9acff', '#84dfc6'][i]}">
+        return `<section class="skillcard ${focus === i ? 'chosen' : ''} ${locked ? 'sealed' : ''}" style="--tint:${['#ffdc87', '#ffab9d', '#b9acff', '#84dfc6'][i]}">
+      ${
+        locked || opening
+          ? `<div class="lockcover ${opening ? 'opening' : ''}">${padlock}${locked ? `<b>Freigeschaltet ab Level ${skill[4]}</b>` : ''}</div>`
+          : ''
+      }
       <div class="emblem">${portrait(i)}</div><h2>${name}</h2>
       <b>${specialties[i]}</b>
       <p>${known ? 'Stufe ' + (1 + Math.floor(w.xp[i] / 3)) + ' · Noch ' + next + (next === 1 ? ' Runde' : ' Runden') + ' bis zum Aufstieg.' : skill[7]}</p>
       ${
         known
           ? `<small>${w.hero === i ? 'Aktive Rolle' : 'Freigeschaltet'}</small><button data-a="hero-${i}">${w.hero === i ? 'Weiterspielen' : 'Spielen'}</button>`
-          : `<div class="price">Level ${skill[4]} · ${cost(skill)}</div><small>${why || 'Bereit'}</small><button data-a="skill-${k}" ${why ? 'disabled' : ''}>Freischalten</button>`
+          : `<div class="price">${cost(skill)}</div><small>${locked ? '' : why || 'Bereit'}</small><button data-a="skill-${k}" ${why ? 'disabled' : ''}>Freischalten</button>`
       }
       </section>`
       })
@@ -446,11 +451,19 @@ export function loop({
         w,
         lv(),
         'team',
-        '<div class="collection"><h1>Deine Crew</h1><p>Alle teilen die Skills. Drei Rollenaufträge oder Trainingsrunden steigern die aktive Rolle um eine Stufe und bringen danach vier Münzen mehr pro Auftrag.</p><div class="roster">' +
+        '<div class="collection"><h1>Deine Crew</h1><p>Alle teilen die Skills. Drei Rollenaufträge oder Trainingsrunden steigern die aktive Rolle um eine Stufe und bringen danach +4 ' +
+          coin +
+          ' pro Auftrag.</p><div class="roster">' +
           cards +
           '</div></div>',
       ),
     )
+    if (fresh.length) {
+      w.opened ??= {}
+      for (const k of fresh) w.opened[k] = true
+      save()
+      cue('pass')
+    }
     if (focus != null)
       document
         .querySelectorAll('.skillcard')

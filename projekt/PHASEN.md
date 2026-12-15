@@ -204,3 +204,13 @@ Neue Sätze bleiben Text.
 - [ ] Firefox blieb beim ersten Tab mit `SpawnTarget` ungeprüft.
 
 - [x] Fortsetzung der Vertonung mit 429 bestandenen Tests, Build und 616 in Chrome geladenen MP3s geprüft. Firefox brach erneut vor dem Laden des Spiels ab.
+
+## Feinschliff am Büro, Skilltree und an der Tasche (15.12.2026)
+
+- [x] Studio 11: Sofa von vorn mit Lampe und Teppich hinten an der Wand, Empfang unten neben dem Eingang, „GAMES“ in Pixelschrift auf dem Spielautomaten, kleine Wegweiser an der Wand statt großer Raumschilder, der Ort steht oben in der Leiste, Pflanze daneben entfernt. Der Wasserspender antwortet und blubbert.
+- [x] Fundbüro: Krimskrams-Kiste mit zwölf Fundstücken statt der Garderobe. Koffer und Paketregale antworten. Texte und Bilder in poke.js.
+- [x] Skilltree: 57 Skills in sechs geordneten Ästen rund um die Mitte, keine Linien kreuzen sich. Der kleinste Zoom (34 %) zeigt den ganzen Baum, dahinter bleibt Platz zum Verschieben. Hochkant dreht sich der Baum.
+- [x] Skills über dem eigenen Level zeigen nur Namen und Level. Crewkarten tragen bis dahin ein Schloss, das sich beim Erreichen einmal öffnet.
+- [x] Orte zeigen ihr Level und das Münzsymbol. Die Tasche ist ein Raster mit zwölf Fächern.
+- [x] Pinnwand: zwölf bis vierzehn Zettel mit Pixelbildern und Kommentaren der Crew (pinboard.js). Einige ändern sich mit der Geschichte. Die Spurensuche startet nur noch im Fundbüro.
+- [ ] Die 25 neuen Texte haben noch keine Stimme, siehe [VORLESEN.md](VORLESEN.md).

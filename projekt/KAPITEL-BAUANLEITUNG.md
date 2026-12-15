@@ -5,7 +5,7 @@ Diese Anleitung beschreibt, wie ein Kapitel von Akt III „Festivalwoche“ geba
 ## Stand
 
 - Gebaut: XI „Die doppelte Kasse“ (Fälle 87–95), XII „Das Whiteboard“ (96–105), XIII „Vom Bild zur Tabelle“ (106–112), XIV „Der Katalog“ (113–121, Codex), XV „Sams App“ (122–126, Claude), XVI „Pfade durch den Katalog“ (127–135, Codex), XVII „Wenn das Netz reißt“ (136–142, Claude), XVIII „Messwerte“ (143–150, Claude-Subagent) und XIX „Die Eröffnung“ (151–153, Claude). Zusammengeführt am 14. und 15.12.2026.
-- Abgeschlossen am 15.12.2026. Alle Hauptfälle, Botengänge und der Abspann von Akt III sind vertont. 221 Zusatztexte (Nebenaufgaben, Bitten und Lerntipps) laufen als Text. Elias möchte sie später nachholen. Die Liste steht in [VORLESEN.md](VORLESEN.md), der Ablauf im [Auftrag](CODEX-AUFTRAG-VERTONUNG.md).
+- Abgeschlossen am 15.12.2026. Alle Hauptfälle, Botengänge und der Abspann von Akt III sind vertont. 246 Zusatztexte (Nebenaufgaben, Bitten, Lerntipps und Büro-Gegenstände) laufen als Text. Elias möchte sie später nachholen. Die Liste steht in [VORLESEN.md](VORLESEN.md), der Ablauf im [Auftrag](CODEX-AUFTRAG-VERTONUNG.md).
 - Fall `PREMIERE + 1 + i` übt den Punkt `tp3Goals[i]` aus [story.js](story.js). Ein Fall pro Checklistenpunkt, die Nummern laufen fortlaufend weiter.
 
 ## Parallele Arbeit (ab 14.12.2026)

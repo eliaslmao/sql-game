@@ -152,7 +152,7 @@ try {
   await ready()
   assert.match(await goal(), /Festivalpass[\s\S]*Juna/)
   const start = await saved()
-  await point(263, 117)
+  await point(161, 183)
   await choose('Mach ich')
   assert.match(await goal(), /Buchungsterminal/)
 
@@ -199,15 +199,16 @@ try {
   await p.reload()
   await p.waitForSelector('#errand:not([hidden])')
   await ready()
-  const walkTo = async (x, area) => {
-    await point(x, 122)
+  // A click on the little wooden signs walks to the next room.
+  const walkTo = async (x, y, area) => {
+    await point(x, y)
     await p.waitForSelector(
       'canvas[aria-label="' + area + '"][aria-busy="false"]',
     )
   }
   const archive = async () => {
-    await walkTo(31, 'Studio 11 · Fundbüro')
-    await walkTo(55, 'Studio 11 · Archiv')
+    await walkTo(43, 58, 'Studio 11 · Fundbüro')
+    await walkTo(60, 45, 'Studio 11 · Archiv')
     await point(136, 142)
   }
   assert.match(await goal(), /Der Stick[\s\S]*Ida/)
@@ -215,8 +216,8 @@ try {
   await choose('Mach ich')
   await shot('archiv-ida')
   assert.match(await goal(), /Nika/)
-  await walkTo(220, 'Studio 11 · Fundbüro')
-  await walkTo(241, 'Studio 11')
+  await walkTo(204, 45, 'Studio 11 · Fundbüro')
+  await walkTo(241, 58, 'Studio 11')
   await point(408, 136)
   await listen()
   assert.match(await goal(), /Ida/)
@@ -268,7 +269,7 @@ try {
   assert.match(await goal(), /Juna/)
 
   await go(0)
-  await point(263, 117)
+  await point(161, 183)
   await choose('Abfrage schreiben')
   await p.waitForSelector('dialog #sql')
   await submit(sam.steps[1].task.answer.replace('s.plaetze - ', 's.plaetze, '))
@@ -303,7 +304,7 @@ try {
   await p.waitForSelector('#errand:not([hidden])')
   await ready()
   assert.match(await goal(), /Pressemappe[\s\S]*Juna/)
-  await point(263, 117)
+  await point(161, 183)
   await choose('Liste erstellen')
   await submit(
     'SELECT ausweis,name FROM presse,gast WHERE fk_gast=id ORDER BY name',
@@ -322,7 +323,7 @@ try {
     ['P-104', 'Sami Kurz'],
     ['P-117', 'Lale Kern'],
   ])
-  await point(263, 117)
+  await point(161, 183)
   await listen()
   assert.match(await goal(), /Tarek/)
   await go(3)

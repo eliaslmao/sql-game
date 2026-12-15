@@ -31,7 +31,7 @@ export const doors = [
   ],
 ]
 export function district(
-  { r, box, plant, desk, vdesk, flip, chair, text, pane, wall, floor },
+  { r, box, plant, desk, vdesk, flip, chair, seat, text, pane, wall, floor },
   scene,
   level,
 ) {
@@ -73,7 +73,7 @@ export function district(
     if (home) {
       // Desk against the left wall, at a right angle to the window.
       vdesk(28, 96, 64, [[30, 'right', true]])
-      chair(72, 140)
+      seat(72, 139)
       plant(116, 104)
     } else {
       desk(92, 97, 76, true)
@@ -150,7 +150,39 @@ export function district(
       r(185, 46, 110, 50, '#fdeabd')
       for (let j = 0; j < 13; j++)
         for (const y of [48, 91]) r(189 + 8 * j, y, 4, 3, '#c38e78')
-      text('STUDIO 12', 240, 76, ink, 13)
+      // A still from „Nachtzug“: moon, hills and a lit train.
+      r(189, 54, 102, 35, '#2f3c68')
+      r(189, 54, 102, 12, '#26305a')
+      for (const [x, y] of [
+        [197, 59],
+        [211, 65],
+        [224, 57],
+        [243, 62],
+        [252, 56],
+        [286, 64],
+      ])
+        r(x, y, 1, 1, white)
+      r(268, 57, 8, 10, white)
+      r(267, 59, 10, 6, white)
+      r(271, 57, 5, 3, '#ffe9b0')
+      for (let x = 0; x < 102; x++) {
+        const h = Math.round(9 + 4 * Math.sin(x / 11) + 2 * Math.sin(x / 5))
+        r(189 + x, 82 - h, 1, h, '#3f5180')
+      }
+      r(189, 82, 102, 7, '#1f2746')
+      for (const [x, w] of [
+        [196, 25],
+        [223, 25],
+        [250, 29],
+      ]) {
+        r(x, 73, w, 9, ink)
+        r(x + 1, 74, w - 2, 6, '#a14a58')
+        for (let i = 3; i < w - 5; i += 5) r(x + i, 75, 3, 3, gold)
+        for (const d of [3, w - 6]) r(x + d, 81, 3, 2, '#8d88b0')
+      }
+      r(279, 76, 3, 6, ink)
+      r(282, 79, 9, 1, '#ffe9b066')
+      r(189, 84, 102, 1, '#8d88b0')
       desk(322, 102, 80)
       chair(358, 134)
       // Audio console against the right wall with an open route behind the chairs.

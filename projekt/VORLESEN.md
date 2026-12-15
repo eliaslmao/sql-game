@@ -89,6 +89,7 @@ Die Kontostände ergeben nach der Aktualisierung 29.993 verbrauchte Credits. Bei
 | Nebenaufgaben ab Fall 110 | 88 | 4.401 |
 | Bitten zu den Nebenaufgaben | 67 | 5.140 |
 | Lerntipps von Herrn Kern außer Fall 139 | 66 | 3.003 |
-| Gesamt | 221 | 12.544 |
+| Wasserspender, Krimskrams-Kiste, Koffer und Regale | 25 | 2.101 |
+| Gesamt | 246 | 14.645 |
 
 `node voice-budget.mjs --pending --json` listet jede offene Kennung mit Figur, Anzeigetext und Sprechfassung in Aufnahmereihenfolge auf. Bei den Figuren stehen 0 bis 3 für Juna, Milo, Nika und Ari, 4 für Daniel und 5 für Herrn Kern. Die fünf neuen Figuren tragen ihren Namen. Die neun Botengänge umfassen 38 Stationen. Zwei davon teilen sich dasselbe Wegziel. Die drei Begrüßungen in `chains.js` gehören zu Tarek, Ida und Sam. Mira und Hanne sprechen in ihren Botengängen. Frühere Erinnerungen sind in der Tasche unter dem jeweiligen abgeschlossenen Botengang abrufbar.

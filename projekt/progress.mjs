@@ -173,10 +173,15 @@ try {
   assert.match(await p.innerText('.skillinfo'), /Zeitpolster/)
   await snap('tree')
   await p.click('[data-node=time1]')
+  const spot = await p.locator('[data-node=time1]').boundingBox()
   await click('skill-time1')
   assert.equal((await read()).coins, w.coins - 50)
+  // Buying keeps the view where it was.
+  const after = await p.locator('[data-node=time1].lit').boundingBox()
+  assert.ok(Math.abs(spot.x - after.x) < 3 && Math.abs(spot.y - after.y) < 3)
+  await p.click('[data-zoom=fit]')
   await p.hover('[data-node=kon1]')
-  assert.match(await p.innerText('.skillinfo'), /Ab Level 4/)
+  assert.match(await p.innerText('.skillinfo'), /Freigeschaltet ab Level 4/)
   await click('close')
   await arrive(p, 1)
   for (let n = 0; n < 3; n++) {
@@ -194,6 +199,8 @@ try {
   await patch('s.world.cash = 100; s.world.coins = 3000')
   await p.reload()
   await click('locked-1')
+  // The cover is gone at level 13, the next colleague stays locked.
+  assert.equal(await p.locator('.skillcard.sealed').count(), 2)
   await click('skill-juna')
   await click('hero-1')
   assert.equal((await read()).hero, 1)
@@ -227,6 +234,7 @@ try {
   await p.reload()
   for (const k of ['tab1', 'tab2', 'shoes']) {
     await click('wallet')
+    await p.click('[data-zoom=fit]')
     await p.click('[data-node=' + k + ']')
     await click('skill-' + k)
     await click('close')

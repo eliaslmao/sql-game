@@ -10,6 +10,8 @@ import { siteOf } from './district.js'
 import { coin, gem } from './coin.js'
 import { article, sourceLink } from './handbook.js'
 import { cue, mixer, focusSound } from './sound.js'
+import { crate, rummage, things } from './poke.js'
+import { pinboard } from './pinboard.js'
 import { init, loop, heroes } from './loop.js'
 import { teacher } from './teacher.js'
 import { breakRoom } from './breaks.js'
@@ -353,8 +355,9 @@ const pause = office($('canvas'), interact, () => ({
   done: completed(),
   films: arcade.films(),
   side: state.side,
-  errand: errands.view(),
+  errand: { ...errands.view(), wateredAt },
 }))
+let wateredAt
 const roles = ['Empfang', 'Produktion', 'Technik', 'Finanzen']
 const talkBox = dialogue({ root: $('main'), pause, voice: voiceClip, cue })
 // Errand chains: stops across the map, the printer and the bag.
@@ -668,7 +671,53 @@ function closet() {
       btn('close', 'Fertig', true),
   )
 }
+const board = pinboard({ w, save, show, esc, cue, solved: completed })
+// The crate of odds and ends: one find per dig, with a small collection.
+function dig() {
+  const { find, isNew, count, total } = rummage(w)
+  save()
+  cue(isNew ? 'item' : 'tap')
+  talkBox.open({
+    name: find[0],
+    role: (isNew ? 'Neu · ' : '') + count + ' von ' + total + ' Fundstücken',
+    face: find[2],
+    text: find[1],
+    voice: narrator(find[1]),
+    choices: [
+      ['Weiterwühlen', dig],
+      ['Deckel zu', 'close'],
+    ],
+  })
+}
+function poke(k) {
+  const [name, role, lines, picture] = things[k]
+  const taps = (w.furniture ??= {})
+  const line = lines[(taps[k] || 0) % lines.length]
+  taps[k] = (taps[k] || 0) + 1
+  save()
+  if (k === 'wasser') {
+    wateredAt = performance.now()
+    cue('item')
+  }
+  talkBox.open({ name, role, face: picture, text: line, voice: narrator(line) })
+}
 function interact(i) {
+  if (i === 'kiste') {
+    const line =
+      'In der Kiste liegt alles, was nirgends hingehört. Magst du hineingreifen?'
+    return talkBox.open({
+      name: 'Krimskrams-Kiste',
+      role: 'Fundbüro',
+      face: crate,
+      text: line,
+      voice: narrator(line),
+      choices: [
+        ['Hineingreifen', dig],
+        ['Lieber nicht', 'close'],
+      ],
+    })
+  }
+  if (things[i]) return poke(i)
   if (i === 31 && errands.visit('Fundbüro')) return
   if (i === 31) return trail.active() ? trail.clue() : trail.list()
   // Errand stops: the printer, Tarek, the fruit stand and colleagues whose
@@ -734,7 +783,7 @@ function interact(i) {
       ? play.travel(i - 20, true)
       : [play.tree, play.team, bed, closet][i - 25]()
   if (trail.visit(i)) return
-  if (i === 8) return trail.list()
+  if (i === 8) return board.open()
   if (i === 7 || i === 9) {
     const sofa = i === 7
     const lines = sofa ? sofaLines : rackLines
