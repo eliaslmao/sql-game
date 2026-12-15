@@ -1,4 +1,4 @@
-# Nachtschicht · Studio 11
+# Nachtschicht
 
 Öffne im Hauptordner [Nachtschicht starten.html](<../Nachtschicht starten.html>) mit einem Doppelklick. Die Datei öffnet die [Spielversion](../dist/index.html) in deinem Standardbrowser. Lass den Ordner dist an seinem Platz. Das Spiel läuft offline, die externen Lernlinks benötigen Internet. Für die SQL-Eingabe empfiehlt sich eine Tastatur.
 

@@ -57,6 +57,8 @@ const html = read('game.template', 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
 writeFileSync('../dist/index.html', html)
+// Loaded by the start page. If it is missing, the ZIP was not extracted.
+writeFileSync('../dist/start.js', "location.replace('dist/index.html')\n")
 writeFileSync(
   '../dist/rain-CREDITS.txt',
   'Draußen: AMB Rain Loop 2 — Kresiek The Furry (CC0)\nhttps://opengameart.org/content/amb-rain-loop-2\nAusschnitt 07:28–09:56, gefiltert und als MP3 kodiert.\n\n' +

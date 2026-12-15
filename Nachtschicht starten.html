@@ -8,6 +8,8 @@
 </head>
 <body>
 <h1>Nachtschicht</h1>
-<p><a href="dist/index.html">Spiel öffnen</a></p>
-<script>location.replace('dist/index.html')</script>
+<p id="open"><a href="dist/index.html">Spiel öffnen</a></p>
+<p id="hint" hidden>Fast geschafft! Das Spiel ist noch in der ZIP-Datei verpackt.<br>Klicke mit der rechten Maustaste auf die ZIP-Datei und wähle „Alle extrahieren“.<br>Öffne danach „Nachtschicht starten“ im neuen Ordner.</p>
+<script>function packed(){document.getElementById('open').hidden=true;document.getElementById('hint').hidden=false}</script>
+<script src="dist/start.js" onerror="packed()"></script>
 </body></html>

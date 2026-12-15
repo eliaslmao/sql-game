@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nachtschicht · Studio 11</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nachtschicht</title>
 <style>/*CSS*/</style></head>
 <body>
 <main><canvas width="480" height="288" tabindex="0" aria-label="Büro von Studio 11"></canvas>
