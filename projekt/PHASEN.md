@@ -15,7 +15,7 @@ Schätzung für Einsteiger mit allen freiwilligen Inhalten, keine gemessene Spie
 
 ## Stand der Abnahme
 
-Am 12.12.2026 abgeschlossen. Der Einstieg ist [dist/index.html](dist/index.html). [README.md](README.md) enthält Steuerung, Minutenbudget je Kapitel, Testbefehle und die fachlichen Grenzen.
+Am 12.12.2026 abgeschlossen. Der Einstieg ist [Nachtschicht starten.html](<../Nachtschicht starten.html>). [README.md](README.md) enthält Steuerung, Minutenbudget je Kapitel, Testbefehle und die fachlichen Grenzen.
 
 | Prüfung | Beobachtung |
 |---|---|

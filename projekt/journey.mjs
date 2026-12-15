@@ -30,7 +30,7 @@ const snap = (name) => page.screenshot({ path: '.test/' + name + '.png' })
 const saved = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem('nachtschicht-1')))
 try {
-  await page.goto(pathToFileURL('shell.html').href)
+  await page.goto(pathToFileURL('../Nachtschicht starten.html').href)
   await press(page, 'arcade')
   await click('fun-list-0')
   await click('fun-start-0')

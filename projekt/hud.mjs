@@ -18,7 +18,7 @@ const shot = (name) =>
     .screenshot({ path: '.test/' + name + (ff ? '-ff' : '') + '.png' })
 try {
   await p.setViewportSize({ width: 613, height: 909 })
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await p.waitForSelector('#quest [data-a=next]')
   await p.evaluate(() => document.fonts.ready)
   await p.waitForTimeout(300)

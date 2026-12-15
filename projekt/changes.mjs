@@ -41,7 +41,7 @@ const patch = async (scene, count) => {
   await p.waitForTimeout(300)
 }
 try {
-  await p.goto(pathToFileURL('index.html').href)
+  await p.goto(pathToFileURL('../Nachtschicht starten.html').href)
   // Wait until the office is drawn; a blank canvas is no reference.
   await p.waitForFunction(
     () =>

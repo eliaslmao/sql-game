@@ -25,7 +25,7 @@ const saved = () =>
   p.evaluate(() => JSON.parse(localStorage.getItem('nachtschicht-1')))
 const snap = (name) => p.screenshot({ path: '.test/' + name + '.png' })
 try {
-  await p.goto(pathToFileURL('index.html').href)
+  await p.goto(pathToFileURL('../Nachtschicht starten.html').href)
   await p.click('#quest [data-a=next]')
   await click('accept')
   await p.evaluate((base) => {

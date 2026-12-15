@@ -19,7 +19,7 @@ try {
     await page.click('[data-a="' + a + '"]:visible')
   }
   const snap = (name) => page.screenshot({ path: '.test/' + name + '.png' })
-  await page.goto(pathToFileURL('dist/index.html').href)
+  await page.goto(pathToFileURL('../dist/index.html').href)
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(140)
   await snap('office')

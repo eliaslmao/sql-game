@@ -1,6 +1,6 @@
 # Bauanleitung für die Kapitel von Akt III
 
-Diese Anleitung beschreibt, wie ein Kapitel von Akt III „Festivalwoche“ gebaut wird. Sie gilt für jeden Agenten, der am Projekt arbeitet (Claude Code oder Codex). Lies vorher [AGENTS.md](AGENTS.md), den [TP3-Lernplan](LERNPLAN-TP3.md) und den [Story-Entwurf](STORY-TP3.md).
+Diese Anleitung beschreibt, wie ein Kapitel von Akt III „Festivalwoche“ gebaut wird. Sie gilt für jeden Agenten, der am Projekt arbeitet (Claude Code oder Codex). Lies vorher [AGENTS.md](../AGENTS.md), den [TP3-Lernplan](LERNPLAN-TP3.md) und den [Story-Entwurf](STORY-TP3.md).
 
 ## Stand
 
@@ -56,6 +56,8 @@ Kapitel XIII ist das beste Vorbild: [act9.js](act9.js) (Fälle), [rdm.js](rdm.js
 11. **Doku:** README.md (Kapitelabsatz, Tabellenzeile, Summen, Artikelzahl), PHASEN.md (Kapitelabschnitt mit Häkchen und offenen Punkten), LERNPLAN-TP3.md (`→ Fall N` hinter jedem Punkt, „Im Spiel gebaut“-Notiz) und STORY-TP3.md („Gebaut“-Notiz mit Abweichungen).
 
 ## Prüfen
+
+Alle Befehle im Ordner `projekt` ausführen.
 
 ```
 npx prettier --write <geänderte Dateien> --no-semi --single-quote

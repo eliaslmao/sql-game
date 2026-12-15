@@ -38,7 +38,7 @@ async function point(x, y) {
   await p.mouse.click(b.x + (x * b.width) / 480, b.y + (y * b.height) / 288)
 }
 try {
-  await p.goto(pathToFileURL('index.html').href)
+  await p.goto(pathToFileURL('../Nachtschicht starten.html').href)
   await click('menu')
   await click('full')
   await p.waitForFunction(() => !!document.fullscreenElement)

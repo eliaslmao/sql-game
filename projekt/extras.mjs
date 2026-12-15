@@ -37,7 +37,7 @@ async function map(x, y) {
   await page.mouse.click(b.x + (x * b.width) / 480, b.y + (y * b.height) / 288)
 }
 try {
-  await page.goto(pathToFileURL('dist/index.html').href)
+  await page.goto(pathToFileURL('../dist/index.html').href)
   await click('next')
   await click('accept')
   assert.ok(await page.locator('[data-a=help]').isDisabled())

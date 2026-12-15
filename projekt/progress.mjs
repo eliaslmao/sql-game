@@ -63,7 +63,7 @@ try {
       }
     }
   })
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await snap('hud')
   assert.equal(await p.locator('#crew button').count(), 4)
   assert.equal(

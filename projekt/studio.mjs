@@ -34,7 +34,7 @@ const talk = async (name) => {
   await p.keyboard.press('Escape')
 }
 try {
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await p.waitForSelector('#quest button')
   await p.evaluate(() => document.fonts.ready)
   await shot('studio11')

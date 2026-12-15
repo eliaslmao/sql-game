@@ -2,9 +2,15 @@
 
 Entwickle ein deutschsprachiges Browser-Spiel, in dem Elias den SQL-Stoff aus seinem Datenmanagement-Unterricht selbstständig anwenden lernt. Er spielt ein neues Mitglied eines Firmenteams in einem begehbaren Pixel-Art-Büro. Jede Abfrage soll eine Frage beantworten, von der für eine Figur etwas abhängt.
 
+## Ordner
+
+- `Nachtschicht starten.html` ist die einzige Startdatei und leitet auf `dist/index.html` weiter.
+- `dist` enthält das fertige Spiel. Lass den Pfad `dist/index.html` unverändert, denn Firefox bindet den Spielstand daran.
+- `projekt` enthält Quellcode, Tests, Aufnahmen und Dokumentation. Führe alle npm- und node-Befehle dort aus. Lege neue Projektdateien nur dort an.
+
 ## Lehrplan und Nachschlagewerk
 
-Öffne vor der Arbeit an Kapiteln, Missionen, Hilfen oder Prüfungen den [Lernplan](LERNPLAN.md). Er enthält alle 86 Punkte des SQL-Blocks aus dem PDF-Ausdruck der [Grokbot-Checkliste](https://to-learn-liste-datenmanagement-bwi-5mos.pages.grok.bot/). Die 67 Punkte zu TP3 stehen im [TP3-Lernplan](LERNPLAN-TP3.md) und bilden Akt III ([Story-Entwurf](STORY-TP3.md)). Das Spiel gilt erst als durchgespielt, wenn TP2 und TP3 vollständig gelöst sind. Die sieben Wiederholungspunkte zu TP1 gehören vorerst nicht zur Kampagne.
+Öffne vor der Arbeit an Kapiteln, Missionen, Hilfen oder Prüfungen den [Lernplan](projekt/LERNPLAN.md). Er enthält alle 86 Punkte des SQL-Blocks aus dem PDF-Ausdruck der [Grokbot-Checkliste](https://to-learn-liste-datenmanagement-bwi-5mos.pages.grok.bot/). Die 67 Punkte zu TP3 stehen im [TP3-Lernplan](projekt/LERNPLAN-TP3.md) und bilden Akt III ([Story-Entwurf](projekt/STORY-TP3.md)). Das Spiel gilt erst als durchgespielt, wenn TP2 und TP3 vollständig gelöst sind. Die sieben Wiederholungspunkte zu TP1 gehören vorerst nicht zur Kampagne.
 
 - Halte die Reihenfolge der zehn Abschnitte ein. Vertiefe besonders die ersten vier. Greife Aufgaben mit späteren Voraussetzungen erneut auf, etwa Gruppensummen über Joins in Kapitel 3.
 - Richte Syntax und Bewertung an Oracle SQL im Unterricht mit SQL Workbench aus. Übernimm die Namen aus dem jeweiligen Datenmodell und das Präfix `fk_`. Teste insbesondere Datumsarithmetik, `dual`, `MINUS`, NULL und Transaktionen gegen Oracle. Kennzeichne Simulationen und Dialektabweichungen. Verwende P14 als Referenz für Zweifelsfälle.
@@ -35,7 +41,7 @@ Lass die ersten beiden Schritte mit einfachen Filtern auf einer vorbereiteten Ta
 - Gestalte eigene Räume, Figuren, Dialoge und Grafiken. Gib wiederkehrenden Kolleginnen und Kollegen erkennbare Anliegen und lass sie sich an frühere Entscheidungen erinnern.
 - Nutze kurze Animationen und sichtbare Veränderungen im Raum als Rückmeldung. Halte SQL und Tabellen auch bei längeren Abfragen gut lesbar. Pausiere die Bewegungssteuerung während der Texteingabe.
 - Vergib Erfahrungspunkte einmal pro gelöster Mission. Zeige Level, nächstes Ziel und freigeschaltete Verantwortung. Weise pro Lernziel getrennt aus, was bereits mit Hilfe geübt und was selbstständig gelöst wurde.
-- Verbinde Aufgaben über die Welt: Botengänge führen mit Ausdrucken und Gegenständen zwischen Figuren und Orten hin und her (Daten in [chains.js](chains.js)). Jeder Schritt mit SQL wird wie eine Mission geprüft.
+- Verbinde Aufgaben über die Welt: Botengänge führen mit Ausdrucken und Gegenständen zwischen Figuren und Orten hin und her (Daten in [chains.js](projekt/chains.js)). Jeder Schritt mit SQL wird wie eine Mission geprüft.
 - Speichere Fallstand, Entwurf und Lernfortschritt lokal. Ermögliche das Wiederholen einzelner Missionen ohne Verlust des bisherigen Spielstands.
 
 ## Erster Meilenstein und Prüfung

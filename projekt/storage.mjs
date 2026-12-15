@@ -22,7 +22,7 @@ try {
           throw new Error('full')
         }
     }, mode)
-    await page.goto(pathToFileURL('dist/index.html').href)
+    await page.goto(pathToFileURL('../dist/index.html').href)
     assert.ok(await page.locator('#quest button').count(), mode + ' startup')
     await page.click('[data-a=next]')
     await skipTalk(page)

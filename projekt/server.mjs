@@ -1,7 +1,7 @@
 import './build.mjs'
 import http from 'node:http'
 import { readFileSync } from 'node:fs'
-const html = readFileSync('dist/index.html')
+const html = readFileSync('../dist/index.html')
 http
   .createServer((req, res) => {
     const clip =
@@ -10,7 +10,7 @@ http
       )
     if (clip) {
       try {
-        const data = readFileSync('dist/voices/' + clip[1])
+        const data = readFileSync('../dist/voices/' + clip[1])
         res.writeHead(200, {
           'Content-Type': 'audio/mpeg',
           'Content-Length': data.length,

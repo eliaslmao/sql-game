@@ -41,7 +41,7 @@ const listen = async (prefix) => {
 }
 const silent = () => p.waitForFunction(() => window.clip.paused)
 try {
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await p.waitForSelector('#quest button')
   await p.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('nachtschicht-1'))

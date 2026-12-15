@@ -57,7 +57,7 @@ const submit = async (sql) => {
   await p.click('dialog [data-a="errand-turn"]')
 }
 try {
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await p.waitForSelector('#quest button')
   assert.equal(await p.isVisible('#errand'), false, 'locked before case 1')
   await p.evaluate(() => {

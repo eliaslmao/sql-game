@@ -1,6 +1,6 @@
 # Nachtschicht · Studio 11
 
-Öffne [index.html](index.html) oder [shell.html](shell.html) in einem aktuellen Desktop-Browser. Beide Startdateien öffnen dieselbe [Spielversion](dist/index.html). Lass den Ordner dist an seinem Platz. Das Spiel läuft offline, die externen Lernlinks benötigen Internet. Für die SQL-Eingabe empfiehlt sich eine Tastatur.
+Öffne im Hauptordner [Nachtschicht starten.html](<../Nachtschicht starten.html>) mit einem Doppelklick. Die Datei öffnet die [Spielversion](../dist/index.html) in deinem Standardbrowser. Lass den Ordner dist an seinem Platz. Das Spiel läuft offline, die externen Lernlinks benötigen Internet. Für die SQL-Eingabe empfiehlt sich eine Tastatur.
 
 ## Die Karte mit dem Knick
 
@@ -156,7 +156,7 @@ Die Referenz für echte Oracle-Ausführung ist im Lernplan als P14 verlinkt. Fü
 
 ## Entwicklung
 
-Mit Node.js 24 im Projektordner ausführen.
+Mit Node.js 24 im Ordner `projekt` ausführen.
 
 - `npm ci` installiert die im Lockfile festgehaltenen Pakete.
 - `npm run build` erzeugt die HTML-Datei und kopiert die Sprachaufnahmen und Lizenztexte nach dist.
@@ -170,7 +170,7 @@ Mit Node.js 24 im Projektordner ausführen.
 
 ### Startdateien prüfen
 
-Die Build-Vorlage heißt game.template. Nur diese Vorlage enthält Platzhalter. Die Startseiten im Hauptordner führen zur fertigen Spielversion unter dist/index.html. So landen lokale Dateiaufrufe beim selben Spielstand im jeweiligen Browserprofil.
+Die Build-Vorlage heißt game.template. Nur diese Vorlage enthält Platzhalter. `Nachtschicht starten.html` im Hauptordner führt zur fertigen Spielversion unter dist/index.html. So landen lokale Dateiaufrufe beim selben Spielstand im jeweiligen Browserprofil.
 
-- npm run browser prüft in Chrome alle drei Einstiegspunkte, beschädigte und blockierte Speicherung sowie den vollständigen Spielablauf.
+- npm run browser prüft in Chrome beide Einstiegspunkte, beschädigte und blockierte Speicherung sowie den vollständigen Spielablauf.
 - npm run firefox prüft die Einstiegspunkte und die gesamte Kampagne in Playwright-Firefox. Der Testbrowser wird bei Bedarf mit npx playwright install firefox eingerichtet.

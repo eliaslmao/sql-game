@@ -59,7 +59,7 @@ const setCase = async (n, scene, ready) => {
   await p.waitForSelector('#quest button')
 }
 try {
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await act('local')
   await shot('legende', 'dialog')
   assert.equal(await p.locator('.questkey section').count(), 4)

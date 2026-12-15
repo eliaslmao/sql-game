@@ -54,7 +54,7 @@ try {
       return connect.call(this, node, ...args)
     }
   })
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(pathToFileURL('../dist/index.html').href)
   await click('menu')
   await p.waitForFunction(() => window.rms?.() > 0.0001)
   await p.screenshot({ path: '.test/mixer.png' })

@@ -52,13 +52,13 @@ const js =
   JSON.stringify(await bundle('worker.js')) +
   ';' +
   (await bundle('game.js'))
-mkdirSync('dist', { recursive: true })
+mkdirSync('../dist', { recursive: true })
 const html = read('game.template', 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
-writeFileSync('dist/index.html', html)
+writeFileSync('../dist/index.html', html)
 writeFileSync(
-  'dist/rain-CREDITS.txt',
+  '../dist/rain-CREDITS.txt',
   'Draußen: AMB Rain Loop 2 — Kresiek The Furry (CC0)\nhttps://opengameart.org/content/amb-rain-loop-2\nAusschnitt 07:28–09:56, gefiltert und als MP3 kodiert.\n\n' +
     'Drinnen: Rain and Thunder Loop — DoKashiteru (CC-BY 3.0)\nhttps://opengameart.org/content/rain-and-thunder-loop\nLizenz: https://creativecommons.org/licenses/by/3.0/\nAls MP3 (128 kbit/s) kodiert, Loop-Übergang mit 1,5 s Überblendung.\n',
 )
@@ -69,10 +69,10 @@ for (let name of [
 ])
   copyFileSync(
     'node_modules/' + name + '/LICENSE',
-    'dist/' + name.split('/').pop() + '-LICENSE.txt',
+    '../dist/' + name.split('/').pop() + '-LICENSE.txt',
   )
-mkdirSync('dist/voices', { recursive: true })
+mkdirSync('../dist/voices', { recursive: true })
 for (const clip of readdirSync('voices')) {
   if (clip.endsWith('.mp3'))
-    copyFileSync('voices/' + clip, 'dist/voices/' + clip)
+    copyFileSync('voices/' + clip, '../dist/voices/' + clip)
 }
