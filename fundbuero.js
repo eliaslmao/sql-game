@@ -125,10 +125,10 @@ export function westWing({ r, box, text, label, floor, wall }) {
   r(190, 52, 15, 15, paper)
   r(197, 54, 1, 6, ink)
   r(197, 59, 5, 1, ink)
-  box(433, 120, 22, 27, '#8791a5')
+  box(394, 84, 22, 27, '#8791a5')
   for (let i = 0; i < 3; i++) {
-    box(435, 122 + i * 8, 18, 8, '#a8b1bd')
-    r(441, 124 + i * 8, 6, 2, paper)
+    box(396, 86 + i * 8, 18, 8, '#a8b1bd')
+    r(402, 88 + i * 8, 6, 2, paper)
   }
-  wall(431, 122, 23, 26)
+  wall(392, 86, 23, 26)
 }

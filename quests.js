@@ -1,7 +1,7 @@
 import { siteOf } from './district.js'
 import { requestFor } from './requests.js'
 import { missions, cast } from './campaign.js'
-import { coin } from './coin.js'
+import { coin, gem } from './coin.js'
 import { theme, stations, colors, sideTasks } from './errands.js'
 import {
   level,
@@ -92,7 +92,11 @@ export function quests({
     const ticket = (action, label, title) =>
       btn(action, '<small>' + label + '</small><span>' + esc(title) + '</span>')
     if (!m)
-      return ticket('board', 'Schicht abgeschlossen · 86 / 86', 'Weiter üben')
+      return ticket(
+        'board',
+        goalText(w, n) + ' · ' + n + ' / ' + missions.length,
+        'Weiter üben',
+      )
     if (!canStart()) return ticket('board', 'Nebenmissionen', goalText(w, n))
     return ticket('next', 'Mission ' + m.id, m.title)
   }
@@ -272,7 +276,7 @@ export function quests({
           coin +
           ' +' +
           coins +
-          (fade ? '<br>◆ +2' : '') +
+          (fade ? '<br>' + gem + ' +2' : '') +
           '</strong></button>'
         )
       })
@@ -381,7 +385,7 @@ export function quests({
         coin +
         ' +' +
         got.coins +
-        (got.wp ? '　◆ +' + got.wp + ' WP' : '') +
+        (got.wp ? '　' + gem + ' +' + got.wp + ' WP' : '') +
         '</h1>' +
         (time.late
           ? '<p class="dim">Über der Zeit: Münzen ja, aber keine XP und kein Zeitbonus. Mehr Zeit gibt es im Skilltree.</p>'

@@ -7,6 +7,7 @@ import { places } from './hunt.js'
 import { cue, locationSound, stepSound } from './sound.js'
 import { walkSpeed, walkCost, spend } from './energy.js'
 import { item, petArt } from './wardrobe.js'
+import { first as messwerte } from './act-messwerte.js'
 export function office(canvas, interact, progress) {
   let c = canvas.getContext('2d')
   canvas.width = 1440
@@ -43,23 +44,40 @@ export function office(canvas, interact, progress) {
   const player = { x: 212, y: 174 },
     keys = new Set()
   const actors = [
-    { x: 263, y: 149, name: 'Juna', color: '#f59f79', hair: '#783958' },
-    { x: 92, y: 119, name: 'Milo', color: green, hair: '#aa653e' },
-    { x: 399, y: 107, name: 'Nika', color: '#acaaff', hair: '#38304f' },
+    // Juna stands behind the counter; players talk to her from the front.
+    {
+      x: 263,
+      y: 117,
+      at: [263, 160],
+      name: 'Juna',
+      color: '#f59f79',
+      hair: '#783958',
+    },
+    { x: 84, y: 108, name: 'Milo', color: green, hair: '#aa653e' },
+    { x: 408, y: 140, name: 'Nika', color: '#acaaff', hair: '#38304f' },
     { x: 361, y: 221, name: 'Ari', color: '#e4bd70', hair: '#497687' },
   ]
   const spots = [
     ...actors,
-    { x: 151, y: 130, name: 'Dein PC' },
-    { x: 73, y: 207, name: 'Spielautomat' },
-    { x: 423, y: 201, name: 'Kaffee' },
+    { x: 142, y: 134, name: 'Dein PC' },
+    { x: 62, y: 212, name: 'Spielautomat' },
+    { x: 436, y: 202, name: 'Kaffee' },
   ]
   // Reachable interaction points, including the wall-mounted noticeboard.
   const furniture = [
     { name: 'Fundbüro', x: -99, y: 129, index: 31, hit: [-155, 80, 113, 44] },
-    { name: 'Pinnwand', x: 54, y: 90, index: 8, hit: [25, 45, 59, 30] },
-    { name: 'Sofa', x: 151, y: 190, index: 7, hit: [116, 191, 70, 34] },
-    ...[342, 423].map((x) => ({
+    { name: 'Pinnwand', x: 66, y: 95, index: 8, hit: [25, 45, 59, 30] },
+    { name: 'Sofa', x: 124, y: 197, index: 7, hit: [87, 202, 74, 37] },
+    { name: 'Lampe', x: 171, y: 207, index: 'lamp', hit: [161, 188, 20, 51] },
+    // Reached from the gap between the server racks and Nika's desk.
+    {
+      name: 'Drucker',
+      x: 410,
+      y: 100,
+      index: 'printer',
+      hit: [426, 80, 30, 26],
+    },
+    ...[340, 367].map((x) => ({
       name: 'Server',
       x: x + 12,
       y: 113,
@@ -170,14 +188,79 @@ export function office(canvas, interact, progress) {
     for (let i = 0; i < 3; i++) r(x + 7, y + 7 + i * 2, 5, 1, '#b07979')
     wall(x - 4, y, w + 8, 28)
   }
+  // A desk turned 90°: monitors seen from the side, windows beside them.
+  // Each station is [offset from the top, 'left' | 'right', active].
+  function vdesk(x, y, h, stations) {
+    const w = 30
+    r(x - 1, y + 5, w + 3, h + 4, '#30254245')
+    for (const d of [3, h - 6]) {
+      box(x + 2, y + d + 4, 4, 8, '#817084')
+      box(x + w - 6, y + d + 4, 4, 8, '#817084')
+    }
+    box(x, y, w, h, '#ecc997', '#b57f68')
+    r(x + 1, y + 1, w - 2, 2, '#ffe9b7')
+    for (let i = 0; i < 5; i++)
+      r(
+        x + 4 + ((i * 7) % 20),
+        y + 6 + Math.floor(rand() * (h - 14)),
+        1,
+        7,
+        '#e1b688',
+      )
+    for (const [o, side, active] of stations) {
+      const m = y + o,
+        left = side === 'left'
+      const sx = left ? x + 17 : x + 8
+      box(sx - 1, m + 9, 7, 4, '#aaa0b2')
+      box(sx, m - 6, 5, 17, '#605985')
+      r(left ? sx : sx + 4, m - 4, 1, 13, active ? '#62d6ee' : '#93adf3')
+      box(left ? x + 4 : x + w - 12, m - 3, 8, 12, '#ded1ce', '#9990a9')
+      r(left ? x + 6 : x + w - 10, m - 1, 4, 1, '#736686')
+      box(left ? x + 5 : x + w - 10, m + 12, 5, 4, '#eee4d9')
+    }
+    wall(x - 4, y, w + 8, h + 6)
+  }
+  // Draws fn mirrored around x = a / 2, shifted down by dy. Walls are not mirrored.
+  function flip(a, dy, fn) {
+    c.save()
+    c.translate(a, dy)
+    c.scale(-1, 1)
+    fn()
+    c.restore()
+  }
   function mug(x, y) {
     box(x, y, 8, 9, light, '#bf8078')
     r(x + 1, y + 1, 6, 2, '#8a4c44')
     r(x + 8, y + 2, 2, 4, ink)
   }
+  // Signs keep their centre but use a smaller plate than before.
   function label(x, y, w, s) {
-    box(x, y, w, 14, ink)
-    text(s, x + w / 2, y + 9, gold)
+    const n = Math.round(w * 0.84)
+    box(x + Math.round((w - n) / 2), y + 1, n, 11, ink)
+    text(s, x + w / 2, y + 8.6, gold, 6)
+  }
+  // Small name tag under a person.
+  function tag(x, y, s) {
+    c.font = '700 5.5px Arial'
+    const w = Math.ceil(c.measureText(s).width) + 6
+    c.fillStyle = '#302745d9'
+    c.fillRect(Math.round(x - w / 2), y, w, 9)
+    text(s, x, y + 6.5, light, 5.5)
+  }
+  // Quiet prompt: a small E key cap and the target's name.
+  function hint(x, y, s) {
+    c.font = '700 5px Arial'
+    const w = Math.ceil(c.measureText(s).width) + 14
+    const left = Math.round(x - w / 2)
+    c.fillStyle = '#1d1831c4'
+    c.fillRect(left, y, w, 9)
+    r(left + 1, y + 1, 7, 7, gold)
+    r(left + 1, y + 7, 7, 1, '#c98a3c')
+    text('E', left + 4.5, y + 6, ink, 5.5)
+    c.textAlign = 'left'
+    c.font = '700 5px Arial'
+    c.fillStyle = light
+    c.fillText(s, left + 11, y + 6.3)
   }
   function room() {
     r(0, 0, 480, 288, '#26233f')
@@ -196,7 +279,7 @@ export function office(canvas, interact, progress) {
     wall(316, 35, 18, 102)
     wall(316, 180, 18, 64)
     for (const y of [125, 183]) box(317, y, 16, 10, '#786795')
-    label(363, 63, 55, 'TECHNIK')
+    label(398, 63, 55, 'TECHNIK')
     box(25, 45, 59, 29, '#644862')
     r(28, 48, 53, 23, '#966963')
     for (let i = 0; i < 5; i++) {
@@ -206,6 +289,7 @@ export function office(canvas, interact, progress) {
       r(x + 4, y, 2, 2, ink)
     }
     label(211, 55, 75, '◆  STUDIO  11  ◆')
+    plant(304, 110)
     for (let x = 190; x < 317; x += 6)
       r(
         x,
@@ -214,7 +298,7 @@ export function office(canvas, interact, progress) {
         3,
         x % 4 ? gold : pink,
       )
-    for (const x of [342, 423]) {
+    for (const x of [340, 367]) {
       box(x, 69, 25, 41, '#46415d')
       for (let j = 0; j < 5; j++) {
         box(x + 2, 71 + j * 7, 21, 6, '#595474')
@@ -223,71 +307,90 @@ export function office(canvas, interact, progress) {
       }
       wall(x - 4, 75, 31, 37)
     }
-    desk(61, 90, 60)
-    desk(122, 90, 60, true)
-    chair(151, 123)
-    mug(172, 96)
-    label(126, 64, 50, 'DEIN PC')
-    desk(359, 118, 69)
-    mug(414, 125)
-    box(204, 107, 94, 32, '#d09873', '#965d60')
-    r(205, 108, 92, 19, '#ffdda0')
-    pc(227, 116)
-    mug(244, 112)
-    label(205, 125, 51, 'EMPFANG')
-    wall(200, 107, 102, 35)
-    box(266, 109, 23, 14, '#f9f2da')
-    r(269, 112, 17, 2, '#af7c73')
-    r(269, 116, 12, 1, edge)
-    for (const [x, y] of [
-      [304, 110],
-      [100, 231],
+    // Bench desk at a right angle to the window: Milo left, your PC right.
+    vdesk(96, 86, 72, [
+      [20, 'left', false],
+      [48, 'right', true],
     ])
-      plant(x, y)
-    // Office fittings instead of more plants: water cooler, copier, bin.
-    box(33, 212, 15, 22, '#d9dbe8', '#9a9cb5')
-    box(35, 200, 11, 13, '#8fd3ef', '#5aa6cb')
-    r(37, 203, 2, 7, '#c9f0ff')
-    r(46, 219, 3, 2, ink)
-    r(34, 234, 13, 2, '#34264469')
-    wall(31, 205, 19, 31)
-    // Copier beside the rear filing cabinet. Keep the passage to Technik clear.
-    box(429, 159, 26, 18, '#c9c4d6', '#8e88a6')
-    box(431, 153, 22, 8, '#e9e5f0', '#a7a1bc')
-    r(434, 156, 15, 1, ink)
-    r(447, 164, 5, 3, green)
-    box(434, 169, 16, 5, '#fffaf0', '#d8cfbf')
-    wall(427, 153, 29, 25)
-    box(190, 108, 9, 10, '#6f6a8a', '#4f4a6b')
-    r(191, 107, 7, 2, '#fffaf0')
-    box(108, 186, 88, 48, '#806277', '#543f5d')
-    r(111, 189, 82, 42, '#aa6c75')
-    for (let x = 114; x < 190; x += 7)
-      for (let y of [192, 226]) r(x, y, 4, 2, '#d99681')
-    box(120, 196, 61, 28, '#713e55')
+    box(98, 88, 10, 12, light, '#d7ad98')
+    for (let i = 0; i < 3; i++) r(100, 90 + i * 3, 6, 1, '#b07979')
+    mug(112, 146)
+    chair(140, 144)
+    label(98, 64, 50, 'DEIN PC')
+    vdesk(424, 112, 58, [[26, 'left', false]])
+    mug(440, 118)
+    // Reception turned round: Juna works behind it and faces the exit.
+    box(204, 120, 94, 30, '#d09873', '#965d60')
+    r(205, 121, 92, 17, '#ffdda0')
+    box(220, 110, 24, 16, '#57527a', ink)
+    for (const y of [113, 116, 119]) r(223, y, 18, 1, '#6f6a8a')
+    r(230, 126, 4, 5, ink)
+    box(224, 130, 16, 3, '#aaa0b2')
+    mug(284, 123)
+    box(250, 125, 22, 10, '#f9f2da')
+    r(253, 127, 16, 1, '#af7c73')
+    r(253, 130, 11, 1, edge)
+    label(205, 138, 51, 'EMPFANG')
+    wall(200, 116, 102, 38)
+    // Paper bin and water cooler under the noticeboard.
+    box(27, 102, 9, 11, '#6f6a8a', '#4f4a6b')
+    r(28, 101, 7, 2, '#fffaf0')
+    box(38, 92, 15, 22, '#d9dbe8', '#9a9cb5')
+    box(40, 80, 11, 13, '#8fd3ef', '#5aa6cb')
+    r(42, 83, 2, 7, '#c9f0ff')
+    r(51, 99, 3, 2, ink)
+    r(39, 114, 13, 2, '#34264469')
+    wall(24, 82, 32, 34)
+    // Copier in the corner under the window; the bench stays reachable.
+    box(428, 86, 26, 18, '#c9c4d6', '#8e88a6')
+    box(430, 80, 22, 8, '#e9e5f0', '#a7a1bc')
+    r(433, 83, 15, 1, ink)
+    r(446, 91, 5, 3, green)
+    box(433, 96, 16, 5, '#fffaf0', '#d8cfbf')
+    wall(426, 80, 30, 26)
+    // Lounge: a rug, the sofa with its back to the wall facing the room,
+    // and a side table with a reading lamp. The lamp shade is drawn live.
+    box(84, 158, 104, 66, '#806277', '#543f5d')
+    r(87, 161, 98, 60, '#aa6c75')
+    for (let x = 90; x < 182; x += 7)
+      for (const y of [164, 216]) r(x, y, 4, 2, '#d99681')
+    box(90, 206, 68, 33, '#713e55')
     for (let i = 0; i < 3; i++)
-      box(124 + i * 18, 197, 18, 24, '#cb686e', '#a54c61')
-    box(120, 191, 61, 11, '#eb8080', '#bf5d6a')
-    for (const x of [117, 177]) box(x, 199, 8, 22, '#ed8980', '#af5766')
-    box(130, 205, 11, 9, gold, '#ca824d')
-    wall(114, 193, 74, 33)
-    box(51, 171, 33, 36, '#98517c')
-    box(53, 167, 29, 25, '#4e4876')
-    box(56, 170, 23, 18, '#252846')
-    text('PLAY', 68, 182, green)
-    box(50, 191, 35, 8, '#d66885')
-    r(55, 191, 3, 4, ink)
-    r(54, 189, 5, 3, pink)
-    r(73, 193, 5, 2, gold)
-    wall(49, 175, 38, 35)
-    box(386, 181, 64, 28, '#b68270')
-    r(387, 183, 62, 7, '#f2cd96')
-    wall(382, 179, 73, 34)
-    box(395, 160, 29, 28, '#d5c5b2')
-    box(399, 164, 21, 21, ink)
-    r(403, 167, 13, 3, green)
-    mug(405, 175)
-    mug(388, 178)
+      box(97 + i * 18, 205, 18, 13, '#cb686e', '#a54c61')
+    box(102, 207, 11, 8, gold, '#ca824d')
+    box(94, 215, 60, 6, '#eb8080', '#bf5d6a')
+    box(94, 220, 60, 18, '#a54c61', '#713e55')
+    r(98, 227, 52, 1, '#bf5d6a')
+    for (const x of [89, 153]) box(x, 203, 8, 35, '#ed8980', '#af5766')
+    r(90, 238, 68, 2, '#34264469')
+    wall(87, 202, 74, 37)
+    box(163, 221, 16, 16, '#ae705a', '#7d4f45')
+    r(165, 223, 12, 2, '#d39265')
+    r(170, 200, 2, 22, ink)
+    wall(161, 214, 20, 25)
+    // Arcade turned sideways against the wall: screen and stick face the room.
+    r(25, 234, 30, 2, '#34264469')
+    box(26, 184, 20, 50, '#98517c', '#6d3a5c')
+    r(28, 186, 16, 5, '#ffd36e')
+    for (let i = 0; i < 4; i++) r(29 + i * 3, 214 - i * 4, 2, 12, '#b0628f')
+    box(44, 192, 6, 18, '#252846')
+    r(45, 194, 4, 14, green)
+    r(46, 196, 1, 4, '#d9fff0')
+    box(44, 210, 10, 6, '#d66885')
+    r(50, 205, 2, 6, ink)
+    r(49, 203, 4, 3, pink)
+    r(46, 213, 2, 1, gold)
+    wall(24, 182, 32, 54)
+    plant(72, 236)
+    // Coffee counter against the outer wall of the tech room.
+    box(386, 210, 64, 28, '#b68270')
+    r(387, 212, 62, 7, '#f2cd96')
+    wall(382, 208, 73, 32)
+    box(395, 189, 29, 28, '#d5c5b2')
+    box(399, 193, 21, 21, ink)
+    r(403, 196, 13, 3, green)
+    mug(405, 204)
+    mug(388, 207)
     for (let i = 0; i < 3; i++) {
       box(266 + i * 24, 222, 5, 15, '#b7b2c7')
       r(263 + i * 24, 236, 11, 2, ink)
@@ -364,20 +467,126 @@ export function office(canvas, interact, progress) {
   }
   function marker(p, t, s) {
     const y = p.y - 39 + Math.round(Math.sin(t / 270) * 2)
-    const primary = s === '!'
+    const primary = s === '!',
+      post = s === '✉'
     box(
       p.x - 7,
       y,
       15,
       15,
-      primary ? gold : '#77c8ff',
-      primary ? '#eb9255' : '#3e70cf',
+      primary ? gold : post ? '#88deaf' : '#77c8ff',
+      primary ? '#eb9255' : post ? '#3d8f6a' : '#3e70cf',
     )
     r(p.x - 2, y + 15, 5, 2, ink)
+    if (post) {
+      // A pixel envelope: errands lead somewhere else on the map.
+      r(p.x - 4, y + 4, 9, 7, ink)
+      r(p.x - 3, y + 5, 7, 5, light)
+      for (let i = 0; i < 4; i++) {
+        r(p.x - 3 + i, y + 5 + i, 1, 1, ink)
+        r(p.x + 3 - i, y + 5 + i, 1, 1, ink)
+      }
+      return
+    }
     text(primary ? '!' : '★', p.x + 0.5, y + 11, primary ? ink : '#153568', 11)
+  }
+  // What the player carries, held at the side.
+  function carried() {
+    const items = errand.carrying || []
+    const x = Math.round(player.x) + 6,
+      y = Math.round(player.y) - 11
+    if (items.includes('stick')) {
+      box(x - 1, y, 8, 5, '#73d5c0')
+      r(x + 6, y + 1, 3, 3, light)
+    }
+    if (items.includes('liste')) {
+      r(x - 1, y - 1, 7, 9, ink)
+      r(x, y, 5, 7, light)
+      r(x + 1, y + 2, 3, 1, '#7a6f93')
+      r(x + 1, y + 4, 3, 1, '#7a6f93')
+    }
+    if (items.includes('marker'))
+      for (const [dy, c] of [
+        [0, '#438462'],
+        [4, '#4a4458'],
+      ]) {
+        r(x - 1, y + dy - 1, 9, 4, ink)
+        r(x, y + dy, 5, 2, c)
+        r(x + 5, y + dy, 2, 2, light)
+      }
+    if (items.includes('aepfel'))
+      for (const [dx, dy] of [
+        [0, 4],
+        [4, 4],
+        [2, 1],
+      ]) {
+        r(x + dx - 1, y + dy - 1, 5, 5, ink)
+        r(x + dx, y + dy, 3, 3, '#ec555f')
+      }
   }
   // Keep the tap history of the two remaining plants in existing saves.
   const studioPlants = greenery.map((p, i) => ({ ...p, index: [42, 45][i] }))
+  // Archive beyond the lost-property counter. The doorway lines up with
+  // the green runner. Its walls stay outside the old walkable area.
+  wall(-230, 32, 15, 99)
+  wall(-230, 180, 15, 64)
+  wall(-460, 72, 223, 40)
+  wall(-454, 188, 82, 42)
+  function archive(t, ready) {
+    r(-480, 0, 255, 288, '#26233f')
+    box(-465, 27, 246, 235, '#b2a1bf')
+    r(-462, 33, 240, 212, '#423952')
+    floor(-456, 81, 240, 160, '#635364', '#57495c')
+    box(-438, 137, 264, 38, '#526e72', '#324654')
+    for (const dy of [139, 171]) r(-436, dy, 260, 1, '#9cc7ac')
+    for (let x = -431; x < -174; x += 7)
+      for (const dy of [142, 168]) r(x, dy, 4, 1, '#e3b887')
+    for (const [y, h] of [
+      [33, 98],
+      [180, 65],
+    ])
+      box(-230, y, 15, h, '#d7c6ba')
+    // Film cans, year labels and a reader on the archive bench.
+    for (const x of [-452, -305]) {
+      box(x, 42, 66, 68, '#97614e')
+      for (let j = 0; j < 3; j++) {
+        const y = 45 + j * 21
+        r(x + 2, y, 62, 18, ink)
+        for (let i = 0; i < 3; i++) {
+          const a = x + 4 + i * 20
+          for (let k = 0; k < 3; k++) {
+            box(
+              a,
+              y + 3 + k * 5,
+              18,
+              5,
+              ['#c7c1bc', '#83a9b5', '#d49769'][(i + j + k) % 3],
+            )
+            r(a + 5, y + 4 + k * 5, 7, 1, light)
+          }
+        }
+      }
+    }
+    label(-377, 43, 64, 'FILMARCHIV')
+    box(-381, 88, 72, 22, '#ac7057')
+    box(-372, 62, 54, 30, ink)
+    r(-369, 65, 48, 22, '#253f51')
+    text(ready ? 'KATALOG' : 'XML', -345, 74, ready ? green : gold)
+    text(ready ? '1996' : '…', -345, 83, light)
+    box(-361, 94, 32, 7, '#57495c')
+    if (errand.done?.stick) {
+      r(-342, 96, 12, 3, green)
+      r(-334, 96, 2, 2, Math.floor(t / 500) % 2 ? light : gold)
+    }
+    box(-452, 184, 78, 43, '#88584f')
+    for (let i = 0; i < 3; i++) {
+      box(-448 + i * 24, 180, 21, 34, '#bd8865')
+      r(-443 + i * 24, 187, 11, 5, light)
+      r(-441 + i * 24, 189, 7, 1, ink)
+    }
+    label(-214, 116, 64, '← Archiv')
+    label(-295, 116, 73, 'Fundbüro →')
+  }
   const studioWalls = tiles.slice()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   // Stagger impact points and travel times so drops don't move as a grid.
@@ -490,6 +699,7 @@ export function office(canvas, interact, progress) {
       r(x + 3, y - 1, 10, 1, '#c98a35')
       r(x + 7, y - 2, 2, 1, pink)
     }
+    carried()
   }
   let stride = 0,
     nextStride = 19,
@@ -502,10 +712,12 @@ export function office(canvas, interact, progress) {
   let scene = -1,
     portal = null,
     cache
+  let archiveOpen = false
+  const westLimit = () => (archiveOpen ? wingWidth + 240 : wingWidth)
   const free = (x, y) =>
     (scene === 1
       ? x >= 64 && x <= 900 && y >= 85 && y <= 547
-      : x >= (scene === 0 ? 31 - wingWidth : 31) &&
+      : x >= (scene === 0 ? 31 - westLimit() : 31) &&
         x <= 449 &&
         y >= 88 &&
         y <= 239) &&
@@ -518,9 +730,75 @@ export function office(canvas, interact, progress) {
     [305, 195],
   ]
   const bedDistance = (x, y) =>
-    Math.hypot(Math.max(342 - x, 0, x - 412), Math.max(108 - y, 0, y - 142))
+    Math.hypot(Math.max(382 - x, 0, x - 452), Math.max(156 - y, 0, y - 190))
   let nearby = null,
     helper = null
+  // Tarek runs the control desk in Studio 12. Errands send you to him.
+  const tarek = {
+    x: 104,
+    y: 190,
+    name: 'Tarek',
+    color: '#7fb7e8',
+    hair: '#2f2a3f',
+  }
+  // Tarek's booking terminal in Studio 12 from chapter 13, and Mira, who waits
+  // at the door of Studio 11 for the first festival pass.
+  const terminal = { x: 354, y: 224 }
+  const mira = {
+    x: 214,
+    y: 226,
+    name: 'Mira',
+    color: '#e3c25b',
+    hair: '#3b2a26',
+  }
+  const ida = {
+    x: -344,
+    y: 154,
+    name: 'Ida',
+    hair: '#894358',
+    color: '#73d5c0',
+  }
+  // Sam, the flatmate, sits at home from chapter 15 on, beside his laptop.
+  const SAM_FROM = 121
+  const sam = { x: 338, y: 214, name: 'Sam', color: '#6fb3a8', hair: '#5a3d2b' }
+  // Chapter 18: a monitor on a stand in the tech room. It arrives with the
+  // sensor errand (after the chapter's third case) and shows curves once the
+  // errand or the whole chapter is done. Players stand below it at `spot`.
+  const MONITOR_FROM = messwerte + 2
+  const monitor = { x: 372, y: 140, spot: { x: 372, y: 180 } }
+  let errand = {}
+  let lampOn = true
+  try {
+    lampOn = localStorage.getItem('nachtschicht-lamp') !== '0'
+  } catch {
+    /* Default: the lamp is on. */
+  }
+  // Reading lamp in the lounge: a warm pool of light when it is switched on.
+  function lamp() {
+    if (lampOn) {
+      const g = c.createRadialGradient(171, 204, 3, 171, 210, 52)
+      g.addColorStop(0, 'rgba(255, 214, 140, 0.4)')
+      g.addColorStop(0.55, 'rgba(255, 196, 120, 0.14)')
+      g.addColorStop(1, 'rgba(255, 196, 120, 0)')
+      c.fillStyle = g
+      c.fillRect(119, 152, 104, 92)
+    }
+    for (let j = 0; j < 5; j++)
+      r(
+        166 - j,
+        190 + j * 2,
+        10 + j * 2,
+        2,
+        lampOn
+          ? j === 4
+            ? '#d58158'
+            : '#ffe19a'
+          : j === 4
+            ? '#7d6157'
+            : '#b8a78d',
+      )
+    r(161, 199, 20, 1, ink)
+  }
   function sleepingHero(world, t) {
     const age = Date.now() - world.sleepStart
     const u = reduced.matches ? 1 : Math.min(1, Math.max(0, age / 750))
@@ -530,14 +808,18 @@ export function office(canvas, interact, progress) {
       person(
         {
           ...player,
-          x: player.x + (360 - player.x) * blend,
-          y: player.y + (133 - player.y) * blend - Math.sin(u * Math.PI) * 6,
+          x: player.x + (434 - player.x) * blend,
+          y: player.y + (181 - player.y) * blend - Math.sin(u * Math.PI) * 6,
         },
         0,
         true,
       )
     } else {
       const hair = player.hair || '#603958'
+      // The bed is drawn mirrored against the right wall; so is the sleeper.
+      c.save()
+      c.translate(794, 48)
+      c.scale(-1, 1)
       r(350, 114 + bob, 13, 14, ink)
       r(348, 116 + bob, 16, 10, ink)
       r(349, 117 + bob, 13, 8, hair)
@@ -554,9 +836,10 @@ export function office(canvas, interact, progress) {
       r(367, 110 + bob, 20, 23, '#69acac')
       r(367, 110 + bob, 4, 23, '#b3edd7')
       r(375, 111 + bob, 3, 22, '#87cfc2')
+      c.restore()
       for (let j = 0; j < 3; j++) {
         const f = reduced.matches ? j / 3 : (t / 2700 + j / 3) % 1
-        text('z', 362 + f * 10, 110 - 23 * f, light, 6 + f * 4)
+        text('z', 432 - f * 10, 158 - 23 * f, light, 6 + f * 4)
       }
     }
     r(0, 0, 480, 288, 'rgba(24,18,64,' + u * 0.32 + ')')
@@ -570,6 +853,8 @@ export function office(canvas, interact, progress) {
     const dt = Math.min(0.05, (t - last) / 1000)
     last = t
     const { target, done, films, side, world, mainSite } = progress()
+    archiveOpen = done >= 112
+    errand = progress().errand || {}
     if (scene !== world.scene || world.travelId !== lastTravel) {
       lastTravel = world.travelId
       cameraX = cameraY = 0
@@ -595,8 +880,8 @@ export function office(canvas, interact, progress) {
       player.y =
         scene === 1 ? destination[1] + (destination[3] === 1 ? 0 : 19) : 174
       if (scene === 2 && world.sleepUntil) {
-        player.x = 359
-        player.y = 154
+        player.x = 412
+        player.y = 204
       }
       tiles.length = greenery.length = 0
       if (!scene) greenery.push(...studioPlants)
@@ -609,6 +894,8 @@ export function office(canvas, interact, progress) {
           box,
           plant,
           desk,
+          vdesk,
+          flip,
           chair,
           label,
           text,
@@ -682,6 +969,8 @@ export function office(canvas, interact, progress) {
       oy = player.y
     if (free(player.x + dx * speed, player.y)) player.x += dx * speed
     if (free(player.x, player.y + dy * speed)) player.y += dy * speed
+    if (canvas.getAttribute('aria-busy') !== String(!!goal))
+      canvas.setAttribute('aria-busy', String(!!goal))
     const distanceMoved = Math.hypot(player.x - ox, player.y - oy)
     if (goal) {
       goal.stuck = distanceMoved < 0.05 ? goal.stuck + dt : 0
@@ -729,15 +1018,26 @@ export function office(canvas, interact, progress) {
     } else {
       if (scene === 0) {
         cameraX = Math.max(
-          -wingWidth,
-          Math.min(0, Math.round((player.x - 60) * 1.5)),
+          -westLimit(),
+          player.x < -120
+            ? -wingWidth + Math.round((player.x + 120) * 1.3)
+            : Math.max(
+                -wingWidth,
+                Math.min(0, Math.round((player.x - 60) * 1.5)),
+              ),
         )
         c.save()
         c.translate(-cameraX, 0)
-        const area = player.x < 15 ? 'Studio 11 · Fundbüro' : 'Studio 11'
+        const area =
+          player.x < -220
+            ? 'Studio 11 · Archiv'
+            : player.x < 15
+              ? 'Studio 11 · Fundbüro'
+              : 'Studio 11'
         if (canvas.getAttribute('aria-label') !== area)
           canvas.setAttribute('aria-label', area)
         c.drawImage(bg, -wingWidth, 0, 480 + wingWidth, 288)
+        if (archiveOpen && cameraX < 0) archive(t, done >= 121)
         if (player.x >= 15) label(3, 116, 63, '← Fundbüro')
         else label(-27, 116, 69, 'Empfang →')
         if (cameraX < 0) {
@@ -769,11 +1069,14 @@ export function office(canvas, interact, progress) {
         }
         if (scene === 0) {
           const a = actors[request.who]
-          if (target !== request.who) helper = { ...helper, x: a.x, y: a.y }
+          // An errand waiting at this colleague keeps the click; the request
+          // then waits at the post box.
+          if (target !== request.who && errand.place !== a.name)
+            helper = { ...helper, x: a.x, y: a.y }
         }
         if (scene) {
           person(helper)
-          label(x - 16, y + 3, 32, actors[request.who].name)
+          tag(x, y + 3, actors[request.who].name)
         } else if (helper.x === x) {
           box(x - 11, y - 20, 22, 18, light)
           r(x - 2, y - 2, 4, 6, ink)
@@ -782,6 +1085,157 @@ export function office(canvas, interact, progress) {
         marker(helper, t, '★')
         if (Math.hypot(player.x - helper.x, player.y - helper.y) < 26)
           nearby = { name: helper.name, index: 30 }
+      }
+      if (scene === 4 && errand.done?.tafel) {
+        // Hanne's new price board stands on the floor beside the fruit stand.
+        r(145, 130, 2, 6, ink)
+        r(157, 130, 2, 6, ink)
+        box(142, 115, 19, 16, '#2f4a3a')
+        for (let j = 0; j < 3; j++) {
+          r(145, 119 + j * 3, 8, 1, light)
+          r(155, 119 + j * 3, 3, 1, gold)
+        }
+      }
+      if (scene === 2 && done >= SAM_FROM) {
+        // A folding table with Sam's laptop; the screen shows the app.
+        r(352, 200, 2, 12, ink)
+        r(372, 200, 2, 12, ink)
+        box(348, 194, 30, 8, '#b98a4e')
+        box(354, 186, 16, 9, '#2b2740', '#211d33')
+        r(356, 188, 12, 5, errand.done?.sam ? '#6fb3a8' : '#fffaf0')
+        person(sam)
+        tag(sam.x, sam.y + 3, 'Sam')
+        if (errand.place === 'Sam') marker(sam, t, '✉')
+        if (!nearby && Math.hypot(player.x - sam.x, player.y - sam.y) < 24)
+          nearby = { name: 'Sam', index: 'sam' }
+      }
+      if (scene === 3) {
+        if (errand.done?.schrank) {
+          // The mirror cabinet from chapter 17: Studio 12's own copy.
+          box(44, 184, 25, 41, '#46415d')
+          for (let j = 0; j < 5; j++) {
+            box(46, 186 + j * 7, 21, 6, '#595474')
+            r(48, 188 + j * 7, 9, 1, ink)
+            r(
+              61,
+              188 + j * 7,
+              3,
+              1,
+              (Math.floor(t / 400) + j) % 3 ? green : pink,
+            )
+          }
+          tag(56, 228, 'Spiegel')
+        }
+        person(tarek)
+        tag(tarek.x, tarek.y + 3, 'Tarek')
+        if (errand.done?.funkstille) {
+          // The printed guest list on the wall and the last apples.
+          box(112, 46, 13, 16, light)
+          r(117, 44, 3, 3, pink)
+          for (let j = 0; j < 4; j++)
+            r(114, 50 + j * 3, 9 - (j % 2) * 3, 1, '#7a6f93')
+          box(121, 198, 16, 7, '#9c5950')
+          for (const [dx, c] of [
+            [3, '#ec555f'],
+            [8, '#9dcf5a'],
+          ]) {
+            r(121 + dx, 194, 5, 5, ink)
+            r(122 + dx, 195, 3, 3, c)
+          }
+        }
+        if (done >= 89) {
+          // Tarek's whiteboard: dependency arrows in chapter 11, the ER model
+          // in chapter 12, drawn in colour once the markers are back.
+          r(336, 42, 46, 31, ink)
+          r(337, 43, 44, 29, '#d9d4e4')
+          r(339, 45, 40, 25, '#fbfbff')
+          r(344, 72, 30, 2, '#9b93ad')
+          const pen = errand.done?.kreide ? ink : '#b9b3c6',
+            green = errand.done?.kreide ? '#438462' : '#c9d9cf'
+          if (done < 96) {
+            for (let j = 0; j < 3; j++) {
+              r(342, 49 + j * 7, 9, 1, pen)
+              r(354, 49 + j * 7, 6, 1, pen)
+              r(359, 48 + j * 7, 1, 3, pen)
+              r(363, 49 + j * 7, 11, 1, pen)
+            }
+          } else {
+            // Rectangle, diamond, rectangle and an oval for the key.
+            for (const x of [341, 366]) {
+              r(x, 54, 11, 7, pen)
+              r(x + 1, 55, 9, 5, '#fbfbff')
+            }
+            r(352, 57, 2, 1, pen)
+            r(364, 57, 2, 1, pen)
+            // Diamond around (359, 57) with its corners on the two lines.
+            for (let j = 0; j < 5; j++) {
+              r(354 + j, 57 - j, 1, 1, green)
+              r(359 + j, 53 + j, 1, 1, green)
+              r(364 - j, 57 + j, 1, 1, green)
+              r(359 - j, 61 - j, 1, 1, green)
+            }
+            r(343, 47, 7, 4, pen)
+            r(344, 48, 5, 2, '#fbfbff')
+            r(345, 50, 3, 1, pen)
+            r(346, 51, 1, 3, pen)
+            if (done >= 98) {
+              r(353, 59, 2, 2, '#c84b5a')
+              r(364, 59, 2, 2, '#c84b5a')
+            }
+            if (done >= 101) {
+              r(371, 61, 1, 3, pen)
+              r(369, 64, 5, 1, green)
+              r(368, 66, 3, 2, pen)
+              r(373, 66, 3, 2, pen)
+            }
+          }
+          if (errand.done?.kreide) {
+            r(347, 71, 6, 2, '#438462')
+            r(355, 71, 6, 2, '#4a4458')
+          }
+        }
+        if (done >= 106) {
+          // The terminal shows the new tables once every part has one.
+          const { x, y } = terminal,
+            on = done >= 110
+          r(x - 7, y - 1, 15, 3, ink)
+          r(x - 1, y - 13, 3, 12, '#4a4458')
+          box(x - 11, y - 29, 23, 17, '#2b2740', '#211d33')
+          r(x - 9, y - 27, 19, 12, on ? '#2f4a5a' : '#3b405d')
+          if (on)
+            for (let j = 0; j < 3; j++) {
+              r(x - 7, y - 25 + j * 3, 7, 1, '#6fe4d2')
+              r(x + 2, y - 25 + j * 3, 6, 1, j ? light : gold)
+            }
+          else r(x - 7, y - 25, 3, 1, '#8d88b0')
+          if (errand.done?.presse) {
+            // A low wooden stand beside the terminal holds the signed list.
+            r(x - 33, y - 2, 3, 6, ink)
+            r(x - 15, y - 2, 3, 6, ink)
+            box(x - 35, y - 14, 25, 16, '#ebc797')
+            r(x - 34, y + 1, 23, 2, '#996049')
+            box(x - 32, y - 12, 19, 12, '#5282bd')
+            r(x - 29, y - 11, 14, 9, light)
+            for (let j = 0; j < 3; j++)
+              r(x - 28, y - 10 + j * 2, 10 - j, 1, '#716790')
+            r(x - 22, y - 4, 5, 1, '#415da1')
+            r(x - 21, y - 5, 2, 1, '#415da1')
+          }
+          if (errand.done?.pass) {
+            // A photo of the first pass beside the model on the wall.
+            r(370, 56, 9, 12, ink)
+            r(371, 57, 7, 10, '#e3c25b')
+            r(372, 58, 5, 3, '#fffaf0')
+            r(374, 63, 1, 3, ink)
+            r(374, 55, 1, 2, pink)
+          }
+          if (errand.place === 'Terminal') marker({ x, y: y - 9 }, t, '✉')
+          if (!nearby && Math.hypot(player.x - x, player.y - y) < 24)
+            nearby = { name: 'Terminal', index: 'terminal' }
+        }
+        if (errand.place === 'Tarek') marker(tarek, t, '✉')
+        if (!nearby && Math.hypot(player.x - tarek.x, player.y - tarek.y) < 26)
+          nearby = { name: 'Tarek', index: 'tarek' }
       }
       if (!nearby) {
         const j = greenery.findIndex(
@@ -804,7 +1258,7 @@ export function office(canvas, interact, progress) {
           marker(
             { x, y: y - (d[3] === 4 ? 49 : 56) },
             t,
-            siteOf(d[3]) === mainSite ? '!' : '★',
+            siteOf(d[3]) === mainSite ? '!' : errand.scene === d[3] ? '✉' : '★',
           )
         else if ([4, 9, 12].includes(d[3]))
           marker(
@@ -813,7 +1267,11 @@ export function office(canvas, interact, progress) {
               y: scene === 4 ? y - 15 : y - 8,
             },
             t,
-            d[3] === 4 && siteOf(scene) === mainSite ? '!' : '★',
+            d[3] === 4 && siteOf(scene) === mainSite
+              ? '!'
+              : d[3] === 9 && errand.place === 'Obststand'
+                ? '✉'
+                : '★',
           )
         const w = title.length * 4 + 22
         label(
@@ -837,8 +1295,7 @@ export function office(canvas, interact, progress) {
         )
       }
     if (scene) {
-      if (nearby && !paused)
-        label(player.x - 40, player.y - 51, 80, 'E · ' + nearby.name)
+      if (nearby && !paused) hint(player.x, player.y - 36, nearby.name)
       me(world, dt, stride ? foot : 0)
       if (scene === 1) {
         c.restore()
@@ -847,10 +1304,11 @@ export function office(canvas, interact, progress) {
       requestAnimationFrame(draw)
       return
     }
+    lamp()
     if (films >= 1) {
-      box(137, 168, 26, 21, '#624674')
-      r(142, 171, 8, 7, gold)
-      text(side.film4 === 2 ? 'MORGEN' : 'KINO', 150, 185, light, 6)
+      box(111, 160, 26, 21, '#624674')
+      r(116, 163, 8, 7, gold)
+      text(side.film4 === 2 ? 'MORGEN' : 'KINO', 124, 177, light, 6)
     }
 
     if (films >= 5)
@@ -878,15 +1336,17 @@ export function office(canvas, interact, progress) {
     if (done >= 62) label(214, 55, 72, 'LIVE · DECK')
     if (done >= 83) label(214, 55, 72, 'EINLASS')
     if (done >= 86) {
-      label(214, 55, 72, 'AUSVERKAUFT')
-      for (let i = 0; i < 65; i++)
-        r(
-          35 + ((i * 641) % 410),
-          50 + ((i * 79 + t / 40) % 177),
-          2,
-          3,
-          [gold, pink, green][i % 3],
-        )
+      label(214, 55, 72, done > 86 ? 'FESTIVAL' : 'AUSVERKAUFT')
+      // Confetti on premiere night; Act III starts with a tidy office.
+      if (done === 86)
+        for (let i = 0; i < 65; i++)
+          r(
+            35 + ((i * 641) % 410),
+            50 + ((i * 79 + t / 40) % 177),
+            2,
+            3,
+            [gold, pink, green][i % 3],
+          )
     }
     if (done >= 3) {
       label(283, 181, 39, 'DECK →')
@@ -898,6 +1358,35 @@ export function office(canvas, interact, progress) {
         hair: ['#895642', '#564656', '#a35d57', '#52314d'][i],
         color: ['#bb9fed', gold, green, pink][i],
       })
+    if (done >= MONITOR_FROM) {
+      const { x, y } = monitor
+      r(x - 9, y + 31, 19, 2, '#34264469')
+      r(x - 1, y + 19, 3, 12, ink)
+      r(x - 8, y + 29, 17, 3, ink)
+      box(x - 16, y, 33, 21, '#4a4458')
+      r(x - 14, y + 2, 29, 15, '#1f2a3a')
+      if (errand.done?.sensor || done >= MONITOR_FROM + 5) {
+        // Two curves (cold room and storage) and the red 8-degree line.
+        r(x - 14, y + 7, 29, 1, '#ec555f')
+        for (let i = 0; i < 29; i++) {
+          const k = reduced.matches ? i : i + t / 260
+          r(
+            x - 14 + i,
+            y + 9 + Math.round(Math.sin(k / 3) * 3),
+            1,
+            1,
+            '#6fe4d2',
+          )
+          r(x - 14 + i, y + 13 + Math.round(Math.sin(k / 5) * 2), 1, 1, gold)
+        }
+      } else
+        r(x - 2, y + 9, 5, 1, Math.floor(t / 500) % 2 ? '#6f6a8a' : '#1f2a3a')
+      if (
+        !nearby &&
+        Math.hypot(player.x - monitor.spot.x, player.y - monitor.spot.y) < 20
+      )
+        nearby = { name: 'Monitor', index: 'monitor' }
+    }
     const shift = [-1, 0, 2, 1][world.hero]
     for (const [i, a] of actors.entries()) {
       if (i !== shift) person(a)
@@ -908,8 +1397,23 @@ export function office(canvas, interact, progress) {
         r(a.x - 2, a.y - 4, 5, 1, green)
       }
     }
+    if (archiveOpen) {
+      person(ida)
+      tag(ida.x, ida.y + 3, 'Ida')
+      if (errand.place === 'Ida') marker(ida, t, '✉')
+      if (Math.hypot(player.x - ida.x, player.y - ida.y) < 25)
+        nearby = { name: 'Ida', index: 'ida' }
+      if (done >= 135) label(215, 75, 70, 'VORVERKAUF')
+      else if (done >= 121) label(215, 75, 70, 'KATALOG · 1996')
+    }
+    if (errand.place === 'Mira') person(mira)
     me(world, dt, stride ? foot : 0)
-    for (const a of spots.slice(0, 4)) label(a.x - 14, a.y + 3, 28, a.name)
+    for (const a of spots.slice(0, 4)) tag(a.x, a.y + 3, a.name)
+    if (errand.place === 'Mira') {
+      tag(mira.x, mira.y + 3, 'Mira')
+      if (!nearby && Math.hypot(player.x - mira.x, player.y - mira.y) < 24)
+        nearby = { name: 'Mira', index: 'mira' }
+    }
     if (target >= 0) marker(spots[target], t, mainSite === 0 ? '!' : '★')
     else
       for (const [x, y] of places) {
@@ -917,22 +1421,47 @@ export function office(canvas, interact, progress) {
         r(x - 2, y + a, 5, 1, gold)
         r(x, y - 2 + a, 1, 5, light)
       }
+    // Errand stop in this room, unless the main case already marks it.
+    if (target >= 0 && errand.scene === 0) {
+      const who = actors.findIndex((a) => a.name === errand.place)
+      if (errand.place === 'Drucker') marker({ x: 441, y: 104 }, t, '✉')
+      else if (errand.place === 'Fundbüro') marker({ x: -99, y: 112 }, t, '✉')
+      else if (errand.place === 'Mira') marker(mira, t, '✉')
+      else if (errand.place === 'Monitor')
+        marker({ x: monitor.x, y: monitor.y + 19 }, t, '✉')
+      else if (who >= 0 && target !== who) marker(actors[who], t, '✉')
+    }
     if (side.star5) label(288, 80, 31, 'SIR BLATT')
-    if (side.star9) text('★', 270, 139, gold, 9)
-    if (done === 86) {
+    if (side.star9) text('★', 270, 136, gold, 9)
+    if (done >= 86) {
       box(35, 51, 14, 9, light)
       text('417', 42, 58, ink, 5)
     }
     for (let j = 0; j < 3; j++)
       r(
         423 + j * 3,
-        173 - Math.round((t / 220 + j * 3) % 10),
+        202 - Math.round((t / 220 + j * 3) % 10),
         1,
         2,
         '#ffffffaa',
       )
-    for (const x of [359, 440])
-      r(x, 74 + 7 * (Math.floor(t / 520) % 5), 3, 1, green)
+    // The link to Studio 12 is down while the Funkstille errand runs.
+    for (const x of [357, 384])
+      r(
+        x,
+        74 + 7 * (Math.floor(t / 520) % 5),
+        3,
+        1,
+        errand.down ? (Math.floor(t / 400) % 2 ? '#ff6b6b' : '#7a2f3f') : green,
+      )
+    const printing = t - (errand.printedAt ?? -1e9)
+    if (printing >= 0 && printing < 1800) {
+      const out = Math.round(Math.min(1, printing / 900) * 7)
+      r(434, 93 + out, 14, 7, ink)
+      r(435, 93 + out, 12, 6, '#fffaf0')
+      r(437, 95 + out, 8, 1, '#7a6f93')
+      r(446, 91, 5, 3, Math.floor(printing / 150) % 2 ? gold : green)
+    }
     const distance = (a) => {
       if (a.hit && a.index !== 8) {
         const [x, y, width, height] = a.hit
@@ -941,7 +1470,8 @@ export function office(canvas, interact, progress) {
           Math.max(0, y - player.y, player.y - y - height),
         )
       }
-      return Math.hypot(a.x - player.x, a.y - player.y)
+      const [x, y] = a.at || [a.x, a.y]
+      return Math.hypot(x - player.x, y - player.y)
     }
     const search =
       target < 0
@@ -958,14 +1488,10 @@ export function office(canvas, interact, progress) {
       .sort((a, b) => distance(a) - distance(b))[0]
     if (nearby) near = nearby
     if (near && !paused && !portal)
-      label(
-        Math.max(
-          cameraX + 2,
-          Math.min(cameraX + 398, Math.round(player.x) - 40),
-        ),
-        Math.round(player.y) - 39,
-        80,
-        'E · ' + near.name,
+      hint(
+        Math.max(cameraX + 40, Math.min(cameraX + 440, Math.round(player.x))),
+        Math.round(player.y) - 36,
+        near.name,
       )
     c.restore()
     requestAnimationFrame(draw)
@@ -984,7 +1510,7 @@ export function office(canvas, interact, progress) {
       [-1, -1],
     ]
   function route(gx, gy, reach) {
-    const origin = scene === 0 ? -wingWidth : 0
+    const origin = scene === 0 ? -westLimit() : 0
     const cols = Math.ceil(((scene === 1 ? W : 480) - origin) / CELL) + 1,
       rows = Math.ceil((scene === 1 ? H : 288) / CELL) + 1,
       ok = (x, y) => free(origin + x * CELL, y * CELL),
@@ -1040,6 +1566,14 @@ export function office(canvas, interact, progress) {
       goal = path ? { path, act, stuck: 0 } : null
     }
     if (scene === 0) {
+      if (archiveOpen) {
+        if (Math.abs(x - ida.x) <= 14 && y >= ida.y - 44 && y <= ida.y + 12)
+          return walk(ida.x, ida.y, 21, () => interact('ida'))
+        if (y >= 115 && y <= 133) {
+          if (x >= -214 && x <= -150) return walk(-318, 150, 5)
+          if (x >= -295 && x <= -222) return walk(-105, 150, 5)
+        }
+      }
       const inWing = player.x < 15
       if (
         y >= 116 &&
@@ -1047,12 +1581,20 @@ export function office(canvas, interact, progress) {
         x >= (inWing ? -27 : 3) &&
         x <= (inWing ? 42 : 66)
       )
-        return walk(inWing ? 100 : -105, 156, 5)
+        return walk(inWing ? 66 : -105, 150, 5)
       const object = furniture.find(
         ({ hit: [a, b, w, h] }) => x >= a && x <= a + w && y >= b && y <= b + h,
       )
-      if (object)
-        return walk(object.x, object.y, 14, () => interact(object.index))
+      if (object) return walk(object.x, object.y, 14, () => use(object.index))
+      if (
+        progress().done >= MONITOR_FROM &&
+        Math.abs(monitor.x - x) <= 17 &&
+        y >= monitor.y - 2 &&
+        y <= monitor.y + 33
+      )
+        return walk(monitor.spot.x, monitor.spot.y, 8, () =>
+          interact('monitor'),
+        )
     }
     if (progress().target < 0) {
       const j = places.findIndex(
@@ -1069,6 +1611,37 @@ export function office(canvas, interact, progress) {
         y <= helper.y + 4
       )
         return walk(helper.x, helper.y, 21, () => interact(30))
+      if (
+        scene === 3 &&
+        Math.abs(tarek.x - x) <= 12 &&
+        y >= tarek.y - 42 &&
+        y <= tarek.y + 4
+      )
+        return walk(tarek.x, tarek.y, 21, () => interact('tarek'))
+      if (
+        scene === 3 &&
+        progress().done >= 106 &&
+        Math.abs(terminal.x - x) <= 12 &&
+        y >= terminal.y - 30 &&
+        y <= terminal.y + 4
+      )
+        return walk(terminal.x, terminal.y, 22, () => interact('terminal'))
+      if (
+        scene === 2 &&
+        progress().done >= SAM_FROM &&
+        Math.abs(sam.x - x) <= 12 &&
+        y >= sam.y - 42 &&
+        y <= sam.y + 4
+      )
+        return walk(sam.x, sam.y, 21, () => interact('sam'))
+      if (
+        scene === 0 &&
+        errand.place === 'Mira' &&
+        Math.abs(mira.x - x) <= 12 &&
+        y >= mira.y - 42 &&
+        y <= mira.y + 4
+      )
+        return walk(mira.x, mira.y, 21, () => interact('mira'))
       const j = greenery.findIndex(
         (p) => Math.abs(p.x - x) <= 10 && y >= p.y - 28 && y <= p.y + 2,
       )
@@ -1088,19 +1661,19 @@ export function office(canvas, interact, progress) {
         if (k === 7)
           return (
             bedDistance(x, y) === 0 ||
-            (Math.abs(x - a) < 19 && y >= 86 && y <= 100)
+            (x >= 382 && x <= 452 && y >= 148 && y <= 156)
           )
-        if (k === 8) return Math.abs(x - a) < 26 && y >= 151 && y <= 220
+        if (k === 8) return x >= 28 && x <= 84 && y >= 166 && y <= 232
         if (k === 1) return Math.abs(x - a) < 34 && y >= 234 && y <= 255
         return Math.abs(a - x) < 37 && y >= b - 52 && y <= b + 4
       })
       if (door) {
         if (door[3] === 7) {
-          const left = x < 355,
-            right = x > 401
+          // Step up to the long side of the bed or its foot end.
+          const foot = x < 398
           return walk(
-            left ? 331 : right ? 424 : Math.round(x),
-            left ? 125 : right ? 144 : 153,
+            foot ? 370 : Math.max(392, Math.min(444, Math.round(x))),
+            foot ? 172 : 200,
             7,
             () => interact(27),
           )
@@ -1118,7 +1691,18 @@ export function office(canvas, interact, progress) {
           y > a.y - (a.x === 151 ? 55 : 43) &&
           y < a.y + 12,
       )
-    if (a) walk(a.x, a.y, 24, () => interact(spots.indexOf(a)))
+    if (a) walk(...(a.at || [a.x, a.y]), 24, () => interact(spots.indexOf(a)))
+  }
+  // The lounge lamp is switched here; everything else goes to the game.
+  function use(i) {
+    if (i !== 'lamp') return interact(i)
+    lampOn = !lampOn
+    cue('tap')
+    try {
+      localStorage.setItem('nachtschicht-lamp', lampOn ? '1' : '0')
+    } catch {
+      /* The lamp still works for this visit. */
+    }
   }
   window.addEventListener('keydown', (e) => {
     if (
@@ -1134,7 +1718,7 @@ export function office(canvas, interact, progress) {
       goal = null
       if (nearby) return interact(nearby.index)
       if (portal) return interact(20 + portal[3])
-      if (!scene && near) return interact(near.index ?? spots.indexOf(near))
+      if (!scene && near) return use(near.index ?? spots.indexOf(near))
       return
     }
     if (key.startsWith('arrow')) e.preventDefault()

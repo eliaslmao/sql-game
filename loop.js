@@ -1,9 +1,9 @@
 import { shiftRequest } from './requests.js'
-import { coin } from './coin.js'
+import { coin, gem } from './coin.js'
 import { portrait } from './office.js'
 import { names } from './district.js'
 import { sideVoices } from './side-voices.js'
-import { cue, speaker } from './sound.js'
+import { cue, speaker, readLine } from './sound.js'
 import { sql } from './story.js'
 import {
   heroes,
@@ -307,7 +307,7 @@ export function contract(branch, n, hero) {
     { order: answer.includes('ORDER BY') },
   )
 }
-const arcs = [
+export const arcs = [
   [
     'Der erste Dienst',
     'Elias übernimmt die Nachtschicht. Die Übergabe liegt noch in drei unsortierten Listen.',
@@ -492,6 +492,7 @@ export function loop({
             ' · ' +
             (w.stories[h] + 1) +
             '/3</b><br>' +
+            readLine(arcs[h][1]) +
             arcs[h][1] +
             '</p>'
           : '') +
@@ -575,7 +576,7 @@ export function loop({
           coin +
           ' +' +
           got.coins +
-          (got.wp ? '　◆ +' + got.wp + ' WP' : '') +
+          (got.wp ? '　' + gem + ' +' + got.wp + ' WP' : '') +
           '</h1>' +
           (time.late
             ? '<p class="dim">Über der Zeit: kein Zeitbonus.</p>'
@@ -586,6 +587,7 @@ export function loop({
             ? '<div class="notice"><b>' +
               arcs[h][0] +
               ' · +30 Münzen enthalten</b><p>' +
+              readLine(arcs[h][2]) +
               arcs[h][2] +
               '</p></div>'
             : '') +

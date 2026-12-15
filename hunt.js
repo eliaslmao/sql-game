@@ -1,3 +1,4 @@
+import { readLine } from './sound.js'
 // Clue, two intermediate finds, destination, delivery line.
 export const routes = [
   [
@@ -102,15 +103,47 @@ export const routes = [
   ],
 ]
 export const places = [
-  [151, 207, 'Sofa'],
+  [118, 212, 'Sofa'],
   [54, 60, 'Pinnwand'],
   [353, 86, 'Server'],
-  [151, 99, 'Tastatur'],
+  [121, 134, 'Tastatur'],
   [248, 246, 'Eingang'],
   [304, 96, 'Pflanze'],
-  [410, 184, 'Tasse'],
+  [409, 206, 'Tasse'],
   [241, 50, 'Fenster'],
 ]
+// Lost-property counter: brass sign, kraft-paper tags and stamped index cards.
+const counter = (stars, body, foot = '') =>
+  '<div class="lostfound"><div class="lf-sign"><b>FUNDBÜRO</b><span>★ ' +
+  stars +
+  ' / 10 zurückgegeben</span></div><div class="lf-desk">' +
+  body +
+  '</div>' +
+  (foot ? '<div class="lf-foot">' + foot + '</div>' : '') +
+  '</div>'
+const steps = ['Spur 1', 'Spur 2', 'Übergabe']
+const tracker = (stage, done = false) =>
+  '<ol class="lf-steps">' +
+  steps
+    .map(
+      (t, i) =>
+        '<li class="' +
+        (done || i < stage ? 'done' : i === stage ? 'now' : '') +
+        '">' +
+        t +
+        '</li>',
+    )
+    .join('') +
+  '</ol>'
+const card = (no, title, text, extra = '') =>
+  '<article class="lf-card"><div class="lf-head"><span>SUCHAUFTRAG</span><span>Nr. ' +
+  String(no).padStart(3, '0') +
+  '</span></div><h1>' +
+  title +
+  '</h1>' +
+  text +
+  extra +
+  '</article>'
 export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
   const s = state.side
   const stars = () => routes.filter((_, i) => s['star' + i]).length
@@ -122,38 +155,52 @@ export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
   }
   function list() {
     panel(
-      'Spurensuche · ' + stars() + ' / 10',
-      '<h1>Fundbüro</h1><p>Die Fundtheke liegt links vom Empfang in Studio 11. Suche zwei Gegenstände und übergib den Fund persönlich. Klicke auf die passende Stelle im Büro oder drücke in der Nähe E. Pro Kapitel gibt es eine neue Spur.</p>' +
-        routes
-          .map(
-            ([title], i) =>
-              '<button data-a="trail-' +
-              i +
-              '" class="entry" ' +
-              (i >= chapter() ? 'disabled' : '') +
-              '>' +
-              (s['star' + i] ? '★ ' : '') +
-              (i + 1) +
-              ' · ' +
-              title +
-              '</button>',
-          )
-          .join(''),
+      'Fundbüro',
+      counter(
+        stars(),
+        '<p class="lf-intro">Zehn Fundsachen warten auf ihre Besitzer. Wähle einen Anhänger, folge den Hinweisen durchs Büro und übergib den Fund persönlich.</p><div class="lf-tags">' +
+          routes
+            .map(
+              ([title], i) =>
+                '<button data-a="trail-' +
+                i +
+                '" class="ticket' +
+                (s['star' + i] ? ' found' : '') +
+                '" ' +
+                (i >= chapter() ? 'disabled' : '') +
+                '><span class="no">' +
+                String(i + 1).padStart(2, '0') +
+                '</span><span class="what">' +
+                (i >= chapter() ? 'ab Kapitel ' + (i + 1) : title) +
+                '</span>' +
+                (s['star' + i] ? '<span class="stamp">★ zurück</span>' : '') +
+                '</button>',
+            )
+            .join('') +
+          '</div>',
+      ),
     )
   }
   function clue() {
     const r = routes[s.route]
     panel(
-      'Fundbüro · ' + (s.stage + 1) + ' / 3',
-      '<h1>' +
-        r[0] +
-        '</h1><p class="talk">' +
-        r[1 + s.stage * 2] +
-        '</p>' +
+      'Fundbüro',
+      counter(
+        stars(),
+        card(
+          s.route + 1,
+          r[0],
+          tracker(s.stage) +
+            '<p class="talk">' +
+            readLine(r[1 + s.stage * 2]) +
+            r[1 + s.stage * 2] +
+            '</p>',
+        ),
         row(
           btn('close', 'Im Büro suchen', true),
           btn('stoptrail', 'Spur zurücklegen'),
         ),
+      ),
     )
   }
   function stop() {
@@ -167,10 +214,21 @@ export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
     if (i !== target()) {
       panel(
         'Fundbüro',
-        '<h2>Hier ist keine Spur.</h2><p>' +
-          routes[s.route][1 + s.stage * 2] +
-          '</p>' +
-          row(btn('close', 'Weitersuchen'), btn('stoptrail', 'Zur Hauptstory')),
+        counter(
+          stars(),
+          card(
+            s.route + 1,
+            routes[s.route][0],
+            '<p class="lf-miss">Hier ist keine Spur.</p><p>' +
+              readLine(routes[s.route][1 + s.stage * 2]) +
+              routes[s.route][1 + s.stage * 2] +
+              '</p>',
+          ),
+          row(
+            btn('close', 'Weitersuchen', true),
+            btn('stoptrail', 'Zur Hauptstory'),
+          ),
+        ),
       )
       return true
     }
@@ -184,16 +242,24 @@ export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
       s['star' + s.route] = true
       stop()
       panel(
-        cast[i] + ' · ★ ' + stars() + ' / 10',
-        '<h1>' +
-          r[0] +
-          '</h1><p>' +
-          r[7] +
-          '</p>' +
+        'Fundbüro',
+        counter(
+          stars(),
+          card(
+            routes.indexOf(r) + 1,
+            r[0],
+            tracker(3, true) +
+              '<p class="talk">' +
+              readLine(r[7]) +
+              r[7] +
+              '</p>',
+            '<span class="lf-done">Zugestellt an ' + cast[i] + ' ★</span>',
+          ),
           row(
             btn('close', 'Zurück ins Büro', true),
             btn('hunt', 'Weitere Funde'),
           ),
+        ),
       )
     }
     return true

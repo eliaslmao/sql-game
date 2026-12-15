@@ -10,8 +10,8 @@ import { sideTasks } from './errands.js'
 mkdirSync('.test', { recursive: true })
 const ff = process.argv.includes('--firefox')
 const browser = ff
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({
   viewport: { width: 967, height: 909 },
   reducedMotion: 'reduce',
@@ -62,7 +62,7 @@ try {
   await p.goto(pathToFileURL('dist/index.html').href)
   await act('local')
   await shot('legende', 'dialog')
-  assert.equal(await p.locator('.questkey section').count(), 3)
+  assert.equal(await p.locator('.questkey section').count(), 4)
   await act('close')
   await act('next')
   await p.waitForSelector('#talk:not([hidden])')
@@ -140,7 +140,7 @@ try {
   await act('close')
   await arrive(p, 2)
   await scene('Zuhause')
-  await point(116, 110)
+  await point(78, 112)
   await talk()
   assert.equal(await p.locator('dialog[open]').count(), 0)
   assert.deepEqual(errors, [])

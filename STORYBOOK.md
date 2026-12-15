@@ -1,6 +1,6 @@
 # Nachtschicht – Die Karte mit dem Knick
 
-Eine Geschichte für zehn Kapitel. Jede nummerierte Seite hat eine Szene vor dem Gespräch und einen Ausblick nach der Übergabe. Die gesprochenen Dialoge und Aufträge stehen in den jeweiligen Missionsdateien. Im Falljournal werden die Teile nach und nach zu einem Lesebuch.
+Eine Geschichte für sechzehn Kapitel. Jede nummerierte Seite hat eine Szene vor dem Gespräch und einen Ausblick nach der Übergabe. Die gesprochenen Dialoge und Aufträge stehen in den jeweiligen Missionsdateien. Im Falljournal werden die Teile nach und nach zu einem Lesebuch.
 
 ## I · Der leere Saal
 
@@ -193,3 +193,152 @@ Eine Geschichte für zehn Kapitel. Jede nummerierte Seite hat eine Szene vor dem
 85. Milo hängt das Schild „Probe“ an die Tür von Studio 12. Auf den acht Zetteln vor dir stehen Aufgaben aus allen Abteilungen. „Du gibst das Zeichen, wenn du so weit bist.“ Die Uhr startet erst mit deinem Startsignal. | Milo nimmt das Schild ab. Draußen ist es still geworden. Dann klopft jemand dreimal ans Glas, genau wie am ersten Abend.
 
 86. Mira hält ihre gefaltete Karte hoch. „Du wolltest mir noch schreiben.“ Hinter ihr steht Ada mit der Werkzeugtasche. Ida wartet am Lichtpult. Vor dem Start fehlen drei letzte Kontrollen. Wer braucht einen Sitz, wer besetzt das Pult und wen erreicht die neue Liste noch nicht? | Du schickst die letzte Nachricht. Vor der Scheibe vibriert Miras Handy. Sie liest, lacht und reicht dir die Karte mit dem Knick. „Die kannst du jetzt behalten.“ Du steckst sie links neben der Uhr an die Pinnwand. Im Dunkeln hörst du Juna und Ari gleichzeitig Luft holen.
+
+## XI · Die doppelte Kasse
+
+87. Am Morgen nach der Premiere klebt noch Konfetti an der Glastür. Juna hat im Keller das Archiv ihres Vaters gefunden und plant eine ganze Festivalwoche. Ari hat jede Buchung in eine einzige lange Liste geschrieben. Am Markt winkt Hanne mit der Kreidetafel. | Der Nachtzug kostet überall neun Euro. Doch mit Bens Storno ist die Kurzfilmnacht aus dem Programm verschwunden. Ari starrt auf die Liste, als hätte sie ihn verraten.
+
+88. Juna legt das Programmheft auf den Empfang und dreht es um. Die Rückseite ist noch leer. „Bevor wir umbauen, will ich wissen, wovor uns eine richtige Datenbank schützt.“ | Auf der Rückseite stehen jetzt vier Wächter. Juna klebt das Heft neben die Kasse. Milo ist schon auf dem Weg nach Studio 12.
+
+89. In Studio 12 hat Tarek ein Whiteboard aufgestellt. Darauf stehen Pfeile zwischen Wörtern wie Saal, Film und Gast. Milo hält die Festivalliste und will wissen, welche Pfeile wirklich stimmen. | Zwei Pfeile bekommen einen grünen Haken, einer ein rotes Kreuz. Tarek wischt das Kreuz nicht weg. „Ein Gegenbeispiel reicht“, sagt Tarek und tippt auf die Telefonnummer.
+
+90. Nika sitzt mit einem Becher Tee vor dem Whiteboard und zählt Attribute an den Fingern ab. Bevor Ari irgendetwas zerschneidet, wollen beide wissen, was eine Buchung eindeutig macht. | Unter den Pfeilen stehen jetzt eingerahmte Mengen. Nika fotografiert das Whiteboard. In Studio 11 wartet Ari mit einer Schere und einem neuen Ordner.
+
+91. Ari hat die Festivalliste ausgedruckt und legt vier leere Blätter daneben. Auf jedes schreibt er einen Namen: Saal, Film, Gast, Ticket. „Heute schneiden wir richtig.“ | Vier Tabellen liegen nebeneinander auf dem Tisch. Jeder Preis steht nur noch einmal. Ari heftet die alte Liste ganz hinten in den Ordner.
+
+92. Milo hat Aris ersten Versuch aus dem Papierkorb gefischt. Zwei Blätter, verbunden über den Saal. Milo hält sie gegen das Licht und runzelt die Stirn. | Der alte Versuch hängt jetzt als Warnung neben dem Whiteboard. Darunter steht in Tareks Schrift: Erst der Schlüssel, dann der Schnitt.
+
+93. Zu Hause leuchtet dein Handy. Herr Kern schickt drei Zeilen voller griechischer Buchstaben und einen Smiley. Gleich danach ruft Nika an und versteht kein Wort. | Die drei Formeln hängen übersetzt am Kühlschrank. Nika lacht am Telefon. „σ heißt also einfach WHERE.“
+
+94. Am Markt hat Hanne die Lieferscheine auf dem Obststand ausgebreitet. Äpfel stehen dort einmal als Obst und einmal als Gemüse. Ari ist schon da und hat einen Bleistift hinter dem Ohr. | Hannes Lieferliste ist jetzt so sauber wie die Festivalliste. Hanne stellt dir zum Dank eine Kiste Äpfel hin. Juna schreibt, dass am Empfang noch eine Liste wartet.
+
+95. Am Empfang liegt der Dienstplan der Helfer. Juna hat Schichten, Stationen und Leitungen in eine einzige Zeile gequetscht. Juna schiebt dir den Plan hin und setzt sich daneben. | Drei saubere Tabellen hängen an der Pinnwand. Aus Studio 12 kommt das Quietschen eines Markers. Tarek zeichnet Rechtecke und Rauten. Das nächste Kapitel beginnt am Whiteboard.
+
+## XII · Das Whiteboard
+
+96. Studio 12 riecht nach frischem Kaffee. Tarek hat das Whiteboard leer gewischt und klebt Zettel voller Sätze daneben. Milo liest laut vor und bleibt an jedem zweiten Wort hängen. | Aus den Sätzen sind Kästen, Rauten und Ovale geworden, zumindest auf Milos Block. Tarek setzt den Marker an die Wand. Er hinterlässt nur einen blassen grauen Strich.
+
+97. Nika hat sich einen Block geholt und will Tareks Skizze für die Technik abzeichnen. Über jede Form hat Tarek eine kleine Nummer geschrieben, aber keine Legende. | Nikas Nachzeichnung stimmt Form für Form, die Schlüssel sind sauber unterstrichen. Sie heftet das Blatt neben den Bildschirm.
+
+98. Ari ruft aus dem Kassenhäuschen an. Auf seinem Foto der Skizze stehen Buchstaben an den Linien, und er will die Kasse danach planen. Er klingt ungeduldig. | Ari wiederholt jeden Buchstaben am Telefon und schreibt mit. Diesmal liest er die Linien von der richtigen Seite.
+
+99. Am nächsten Morgen ist das Whiteboard voller. Tarek hat über Nacht weitergezeichnet und sieht sehr zufrieden aus. Milo legt den Kopf schief und tippt mit dem Stift auf eine Linie. | Drei rote Kreise. Tarek wischt die falschen Linien weg und zeichnet Rauten dazwischen. Er murmelt etwas von einer langen Nacht.
+
+100. Nika bringt die Helferliste mit. Manche Helfer leiten andere, und alle arbeiten in Schichten an Stationen. Tarek hält den Marker unschlüssig in der Luft. | Eine Linie läuft von Helfer über leitet zurück zu Helfer. Für die Schichten steht eine einzige Raute zwischen drei Kästen.
+
+101. Am Empfang drängen sich Presse, Crew und Publikum. Juna braucht für alle drei eigene Listen, im Modell soll es aber nur einen Gast geben. | Unter dem Gast hängt jetzt ein Dreieck mit drei Kästen. Juna klebt die Skizze neben die Gästeliste und zeigt jeder Gruppe ihren Kasten.
+
+102. Am Markt hat Ari die Kasse aufgeklappt. Sami zeigt einen alten Beleg über acht Euro, auf Hannes Tafel stehen neun. Ari hatte diesen Preis in der Festivalliste als Fehler gestrichen. | Die Tafel zeigt den Preis von heute, die Buchung den Preis von damals. Ari streicht seine alte Korrektur durch und schreibt daneben: beides richtig.
+
+103. Milo kommt mit einem frisch gedruckten Blatt nach Studio 12. Eine Raststättenkette, ganz ohne Lösung. Er legt einen Bleistift daneben und stellt die Eieruhr. | Dein Papier liegt neben Tareks Lösungsvorschlag. Die Preise zum Rechnungszeitpunkt sitzen bei dir an der richtigen Stelle.
+
+104. Juna bestellt Pizza für die Crew. Der Pizzaservice nebenan baut gerade sein Bestellsystem neu, und Tarek erkennt darin sofort eine Prüfungsangabe. Die Uhr läuft. | Die Pizza ist da und dein Modell auch. Juna verteilt die Stücke und zeigt jedem deine Zeichnung.
+
+105. Nika kommt mit einem Notenständer unter dem Arm. Ihr Musikverein verwaltet alles noch auf Karteikarten, und bis zur Probe bleibt eine knappe halbe Stunde. | Dein Modell hängt neben Tareks Whiteboard. Tarek fotografiert beides und schickt es Ari. Morgen werden aus den Kästen echte Tabellen.
+
+## XIII · Vom Bild zur Tabelle
+
+106. Ari steht in Studio 12 vor dem Whiteboard, ein leeres Kassenbuch unter dem Arm. Tareks Modell ist fertig, aber verkaufen lässt sich damit noch nichts. Tarek schiebt dir eine Tastatur hin. | Film, Saal und Saalwart stehen als Tabellen im Terminal. Ari tippt auf die Spalte id beim Saalwart: zwei Kims, und trotzdem keine Verwechslung.
+
+107. Am Empfang liegt die erste echte Buchung. Mira will drei Vorstellungen sehen und wartet geduldig, während Juna zwischen zwei Tabellen hin und her blättert. | Miras drei Karten stehen in ticket, jede mit ihrem Preis. Juna streicht auf ihrem Block die Spalte „Vorstellungen“ beim Gast durch.
+
+108. In Studio 12 breitet Milo den Programmplan auf Tareks Tisch aus. Jeder Film hat einen Saal, aber in der Tabelle film fehlt er. Milo will schon eine dritte Tabelle anlegen. | Milo legt den Stift weg. Eine Spalte hat gereicht, und ein Film ohne Saal kommt gar nicht erst ins Programm.
+
+109. Nika hängt im Technikraum einen Schlüsselbund nach dem anderen ans Brett. Jeder Saal bekommt einen Saalwart, nur der Keller nicht. Ein leeres Feld will sie in ihrer Tabelle nicht haben. | Am Brett hängt für jeden Wart genau ein Schlüssel. Der Haken für den Keller bleibt leer, die Tabelle nicht.
+
+110. Am Empfang drängen sich wieder Presse, Crew und Publikum. Juna hat Tareks Dreieck neben die Gästeliste geklebt und fragt sich, wie viele Tabellen daraus werden. | Vier Stapel liegen am Empfang, einer pro Tabelle. Wer zur Presse gehört, findet seinen Namen trotzdem nur einmal: beim Gast.
+
+111. Am Markt hat Ari einen leeren Bogen an die Kasse geklebt. In der Prüfung, sagt er, schreibt niemand CREATE TABLE. Dort steht das Schema in einer Zeile pro Tabelle. | Das Schema passt auf eine Seite. Ari zieht die Schlüssel mit dem Lineal nach und hängt den Bogen neben Hannes Preistafel.
+
+112. Zuhause liegt ein Umschlag von Milo auf dem Küchentisch. Darin stecken die Raststätte von neulich, diesmal als Tabellenaufgabe, und eine Eieruhr. | Fünf Zeilen, alle Schlüssel unterstrichen. Milo schreibt, Tarek habe seine Lösung danebengelegt und genickt. Drüben in Studio 12 leuchtet das neue Buchungsterminal.
+
+113. Hinter der Theke des Fundbüros geht eine Tür auf. Ida trägt eine staubige Festplatte heraus. Nika sucht zwei Namen für den ersten Lesetest. | Das Gerät summt. Ida und Nika stehen unter Archiv. Beim ersten Film verstummt der Leser.
+
+114. Milo hält ein vergilbtes Doppelprogramm gegen die Lampe. Genau zwischen Licht und Schatten ist auf der Platte Schluss. | Beide Titel leuchten auf. Ida holt die Karten mit den Jahreszahlen aus der Schublade.
+
+115. Der Leser zeigt die erste Karte an, aber das Importfenster bleibt rot. Nika schiebt die Festplatte vorsichtig zur Seite. | Als das Jahr hinter dem Titel steht, springt die Anzeige auf Grün. Die Platte darf bleiben.
+
+116. In Studio 12 sortiert Milo Karten nach Jahren. Einige haben gar kein Datum. Eine trägt gleich drei handgeschriebene Schlagwörter. | Jede Karte hat ihren Platz. Auf dem Probedruck sehen die kleinen Zwischenüberschriften aber wie Filmtitel aus.
+
+117. Juna steht auf einer Leiter und klebt die erste Seite in die Vitrine. Die größte Überschrift ragt über den Rahmen hinaus. | Fünf Stufen reichen genau. Juna steigt hinunter und zählt im Vorspann einen Namen zu wenig.
+
+118. Im Vorführraum zeigt Milo auf zwei Unterschriften unter einem Filmposter. Beide haben Regie geführt. | Beide Namen passen auf die Karte. Ida holt aus der hintersten Reihe die Rolle der ersten Premiere.
+
+119. Nika steckt die alte Platte an den Kopierrechner. Zwei kurze Filme sind darauf, doch der zweite ist im Menü verschwunden. | Salz und Meer läuft bis zum Abspann. Danach beginnt Heimweg. Nika stellt die reparierte Datei zum Kopieren bereit.
+
+120. Am Empfang legt Juna für jeden Film eine blaue und für jedes Gespräch eine gelbe Karte aus. Zwei gelbe liegen nebeneinander. | Auch zwei Gespräche in Folge erscheinen im Plan. Unter der letzten Karte klebt ein alter Bon.
+
+121. Am Markt vergleicht Ari den Bon mit der heutigen Preistafel. Dreißig Jahre liegen zwischen den beiden Beträgen. | Der historische Beleg wandert zurück ins Archiv. Am Empfang leuchtet das Programm von 1996. Sam hat eine Nachricht geschickt.
+
+## XV · Sams App
+
+122. Zuhause sitzt Sam mit dem Laptop am Küchentisch. Seine Festival-App zeigt nur eine weiße Seite, und daneben liegt Nikas Tabelle, ausgedruckt. | Die App zeigt drei Filme mit Saal und Dauer. Sam tippt auf den Nachtzug und grinst, bis ihm die Filme ohne Saal einfallen.
+
+123. Sam hat die Kurzfilmnacht eingetragen, aber der Saal ist noch offen. Juna ruft an und fragt, wie die App ausverkaufte Filme zeigen soll. | Bei der Kurzfilmnacht steht „Saal folgt“, beim Nachtzug ein rotes Schild. Sam klebt einen Zettel an den Bildschirm: null heißt nichts.
+
+124. Milo sitzt bei euch auf dem Sofa und blättert durch Sams App. Er will unter jedem Film die Vorstellungen sehen und zeichnet zwei Pfeile auf eine Serviette. | Beide Fassungen laufen. Milo faltet die Serviette und steckt sie ein. Für die Tickets nimmt Sam die Verweise.
+
+125. Am Markt klappt Ari den Laptop der Kasse auf. Sam hat die Datei von Hand geändert, und jetzt liest die Kasse keinen einzigen Film mehr. | Die Kasse piept wieder. Am Laptop klebt ein Zettel mit drei Regeln, in Aris krakeliger Schrift.
+
+126. Zuhause hat Sam den Tisch freigeräumt. Er will einen Spielplan pro Saal zeigen und schiebt dir die Tastatur hin. Diesmal gibt es keine Lösung. | Der Spielplan zeigt drei Säle, das Dach noch leer. Sam schickt einen Daumen nach oben und fragt dann ganz leise nach einem Ticket für die Eröffnung.
+
+## XVI · Pfade durch den Katalog
+
+127. Auf der Leinwand steht ein ganzer Block aus spitzen Klammern. Juna erkennt mitten darin die Handschrift ihres Vaters im Titel des ersten Films. | Auf Sams Handy steht nur noch Salz & Meer. Juna streicht mit dem Daumen über das kleine Zeichen zwischen den Wörtern.
+
+128. Milo stellt die Filmdosen der Reihe nach auf den Tisch. Für die Pause hat er gelbes Klebeband mitgebracht. | Zwei Dosen tragen einen Streifen. Heimweg bleibt ohne Markierung, mit genau zwei Stunden passt er noch ins Programm.
+
+129. Nika hält einen Zettel mit einer Fünf unter die Leselampe. Der Name des Saals fehlt, und der Schalter für das Pausenlicht hat drei Stellungen. | In der Aula glimmen die Lichter am Gang auf. Der Saalplan zeigt drei Termine, das Dach bleibt dunkel.
+
+130. Tarek hat für jeden Saal ein Blatt an die Tür geheftet. Am Dach wartet eine Helferin vor einem leeren Blatt. | Milo schickt die Helferin in die Aula. Dort steht heute der zweite Wechsel an.
+
+131. Juna schiebt drei Druckproben nebeneinander. Die Redaktion kann nur eine einzige Datei öffnen und braucht darin alle Pressegäste. | Auf dem Blatt stehen zwei Namen unter einer gemeinsamen Überschrift. Juna legt ihren Füller für die Unterschrift bereit.
+
+132. Zehn Felder der alten Personalliste blinken auf Nikas Bildschirm. Die Gehälter verdeckt sie mit der Hand, als die ersten Gäste vorbeigehen. | Unter Licht steht noch kein Name. Ari erinnert sich an die Aushilfe von der Raststätte.
+
+133. Ari hält einen Bon gegen das Licht am Marktstand. Eine Ecke mit dem Stempel fehlt. Die Nummer ist noch lesbar. | Bon 41 liegt bei West. Mit dem zweiten Beleg zusammen sind es 7,80 Euro.
+
+134. Milo schaut in Hannes Kisten. In jeder liegt ein einzelnes Brot, obwohl aus dem Archiv zwei Leute kommen. | Das zweite Brot wandert ins Archiv. Hanne schreibt auch die Null neben Licht, damit niemand noch einmal nachzählt.
+
+135. Der Fahrer wartet mit laufendem Kühlwagen vor dem Markt. Ari soll ihm sagen, welche Filiale zuerst ihre Kasse abgeben kann. | Der Wagen fährt Richtung Ost. Im Studio geht das Vorverkaufsschild an. Auf Nikas Bildschirm wird die Leitung zu Studio 12 grau.
+
+## XVII · Wenn das Netz reißt
+
+136. Der Vorverkauf ist seit drei Minuten offen, und im Technikraum blinkt der Server nur noch rot. Ari will einen größeren Rechner kaufen, Nika lieber mehrere kleine. | Der Vorverkauf läuft wieder, verteilt auf zwei Rechner. Nika hat gespiegelt, wie nach der Funkstille versprochen. Ari fragt, was passiert, wenn die beiden Verschiedenes wissen.
+
+137. Am Kassenhäuschen zeigt Aris Bildschirm 40 freie Plätze, Junas Bildschirm 38. Nika winkt ab: Das gleicht sich gleich aus. | Nach ein paar Sekunden zeigen beide Bildschirme dieselbe Zahl. Ari schreibt „BASE“ auf einen Zettel und darunter: „Basically gelassen bleiben“.
+
+138. Mitten im Vorverkauf reißt die Leitung nach Studio 12. Vor Tareks Terminal stehen zwanzig Leute, und Nika muss entscheiden, ob drüben weiterverkauft wird. | Am Morgen ist die Leitung zurück. Drei Plätze waren doppelt verkauft. Juna ruft die Gäste an und bietet ihnen die erste Reihe an. Nika bestellt einen zweiten Serverschrank.
+
+139. Nika steht vor ihrem Brett mit zwei leeren Zetteln. Tarek will wissen, ob Studio 12 schreiben darf, und Ari will die Tickets lieber aufteilen als kopieren. | An Nikas Brett hängen jetzt „Spiegel: alles doppelt“ und „Scheiben: jeder ein Stück“. Darunter steht in Rot: Der zweite Schrank kommt morgen.
+
+140. Juna hält Tareks Liste hoch: Redis, MongoDB, Cassandra, Neo4j. Für sie klingt das wie vier Bands. | Vier Schubladen sind beschriftet, in jeder liegt eine Karte. In der Schublade „Dokument“ liegen schon die Feedbackkarten der Gäste.
+
+141. Milo sitzt vor hundert Feedbackkarten. Bevor er alle zählt, spielt er das Verfahren an drei Karten durch. | „kino“ gewinnt mit Abstand. Milo klebt das Ergebnis an Junas Bildschirm und merkt, dass GROUP BY genau dasselbe tut.
+
+142. Am Markt klebt ein leeres Blatt an Aris Kasse. Herr Kern will eine Vergleichstabelle aus dem Kopf, SQL gegen NoSQL. | Die Tabelle hängt neben dem Schema von neulich. Ari fotografiert sie für Herrn Kern. Nika ruft an: Der zweite Schrank ist da, und Hanne fragt nach einem Thermometer für den Kühlraum.
+## XVIII · Messwerte
+
+143. Am Empfang liegt keine einzige Feedbackkarte mehr in Junas Schublade. Stattdessen blinkt auf ihrem Bildschirm eine Sammlung voller Dokumente, und keines sieht aus wie das andere. | Juna hat eine Liste mit Namen und Sternen, die neue Karte von Hanne steckt in der Sammlung, und Toms Feedback ist verschwunden. Sie schiebt dir ihren Becher hin.
+
+144. In Studio 12 sitzt Milo über seiner Planung für die nächste Woche. Er will wissen, was den Gästen nicht gefallen hat, und die guten Bewertungen erst einmal nicht sehen. | Drei schlechte Feedbacks hängen an Milos Planung. Die Heizung in der Aula steht ganz oben. Am Rand notiert er, dass die Kommentare eigentlich in den Film gehören.
+
+145. Im Technikraum zeichnet Nika zwei Kästen und einen Pfeil auf einen Zettel: Film und Feedback. In Oracle wären das zwei Tabellen. In MongoDB, sagt sie, kann das eine im anderen stecken. | Das Feedback steckt im Film, die Gäste bleiben für sich. Nika lehnt sich zurück, da klingelt ihr Telefon. Hanne vom Markt ist dran, ihre Äpfel sind über Nacht weich geworden.
+
+146. Am Markt riecht es nach weichen Äpfeln. Hanne steht ratlos vor ihrem Kühlraum, und Ari klappt an der Kasse den Laptop auf. Bevor Nikas Sensor ankommt, soll die Datenbank bereitstehen. | Die Datenbank kuehlung steht, der erste Messwert ist drin. Ari zeigt dir noch die Werte von gestern Nacht. Hanne fragt, was raum=kuehlraum eigentlich bedeutet.
+
+147. Im Technikraum hat Nika die Werte aus Hannes Kühlraum auf dem Bildschirm, sieben pro Raum. Bevor sie eine Kurve malt, sollst du wissen, was in einem einzelnen Punkt steckt. | Die Nacht ist entschlüsselt: Im Kühlraum stieg die Temperatur über acht Grad. Nika malt die Kurve auf einen Zettel. Milo fragt, wer das in Zukunft jede Nacht sammeln soll.
+
+148. In Studio 12 liegt eine Rechnung auf Milos Tisch: Telegraf, InfluxDB, Grafana und ein großer Monitor. Milo will sie erst freigeben, wenn er weiß, wer von den dreien was macht. | Drei Kästen mit Pfeilen stehen jetzt auf der Rechnung, darunter Milos Unterschrift. Nika bestellt den Monitor für den Technikraum.
+
+149. Am Markt hat Ari einen handgeschriebenen Spickzettel an den Kassenlaptop geklebt. Im Kurs sollen die Beispiele im Mongo Playground laufen, hier probiert ihr sie an Junas Feedback. | Jede Zeile auf dem Spickzettel ist abgehakt. Am Abend ruft Hanne an: Der Sensor ist da, und sie will wissen, ob ihr Kühlraum die nächste Nacht übersteht.
+
+150. Hanne drückt dir am Obststand ein Blatt mit Aufgaben in die Hand, so wie die Befehlsliste aus dem Kurs. Es gibt keine Lösung, nur einen Bleistift und die Konsole am Laptop. | Hanne hat ihre eigene Datenbank, und die Nacht im Kühlraum steht in Zahlen vor ihr. Im Technikraum hängt Nika den neuen Monitor an die Wand. Bald zeigt er Kurven.
+
+## XIX · Eröffnung
+
+151. Der Abend vor der Eröffnung. Nika räumt deinen Schreibtisch leer, bis nur ein Blatt und ein Stift übrig sind. | Der zweite Merkzettel liegt neben dem ersten aus der Nacht vor der Premiere. Er ist doppelt so lang. Nika hakt jede Zeile ab, bis auf eine.
+
+152. Am Markt stellt Ari die Küchenuhr auf dreißig Minuten. Neben der Kasse liegt die Beschreibung von Toprast. | Ari fotografiert dein Blatt im Licht der Kasse. Tareks Lösung liegt daneben, und bis auf eine Linie stimmt alles.
+
+153. Eine Stunde vor Einlass. Juna dreht die Uhr am Empfang um, und die zweite Generalprobe beginnt. | Juna dreht das Schild an der Tür um. In der Schlange stehen Sam, Mira, Hanne und Tarek. Ida fährt im Saal das Licht herunter, und das Festival beginnt.

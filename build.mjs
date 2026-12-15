@@ -1,3 +1,5 @@
+import { scenes, availableVoices } from './voice-plan.mjs'
+import { readBook } from './plan.mjs'
 import { build } from 'esbuild'
 import {
   readFileSync as read,
@@ -19,24 +21,7 @@ const bundle = async (entry) =>
       legalComments: 'inline',
     })
   ).outputFiles[0].text
-const data = read('LERNPLAN.md', 'utf8').replaceAll('\\', '')
-const scenes = [
-  ...read('STORYBOOK.md', 'utf8').matchAll(/^(\d+)\. (.+?) \| (.+)$/gm),
-].map(([, id, opening, closing], i) => {
-  if (+id !== i + 1) throw Error('Fehlende Szene vor ' + id)
-  return { opening, closing }
-})
-if (scenes.length !== 86) throw Error('Unvollständiges Storybook')
-const book = {
-  scenes,
-  goals: [...data.matchAll(/\*\*SQL-(\d+)\*\* (.+?) 〔(.+)〕/g)].map(
-    ([, id, title, refs]) => ({ id: +id, title, refs }),
-  ),
-  links: [...data.matchAll(/^- (P\d+) \[(.+?)\]\((.+)\)/gm)].map(
-    ([, key, title, url]) => ({ key, title, url }),
-  ),
-}
-if (book.goals.length !== 86) throw Error('Lernplan unvollständig')
+const book = { scenes, voices: availableVoices(), ...readBook() }
 const css = read('style.css', 'utf8').replace(
   /FONT\((.+?),\s*(\d+)\)/g,
   (_, name, weight) =>
@@ -58,6 +43,8 @@ if ((css.match(/data:font\/woff2/g) || []).length !== 3)
 const js =
   'window.rainAudio="' +
   read('rain.mp3').toString('base64') +
+  '";window.rainIndoor="' +
+  read('rain-indoor.mp3').toString('base64') +
   '";' +
   'window.book=' +
   JSON.stringify(book) +
@@ -72,7 +59,8 @@ const html = read('game.template', 'utf8')
 writeFileSync('dist/index.html', html)
 writeFileSync(
   'dist/rain-CREDITS.txt',
-  'AMB Rain Loop 2 — Kresiek The Furry (CC0)\nhttps://opengameart.org/content/amb-rain-loop-2\nAusschnitt 07:28–09:56, gefiltert und als MP3 kodiert.\n',
+  'Draußen: AMB Rain Loop 2 — Kresiek The Furry (CC0)\nhttps://opengameart.org/content/amb-rain-loop-2\nAusschnitt 07:28–09:56, gefiltert und als MP3 kodiert.\n\n' +
+    'Drinnen: Rain and Thunder Loop — DoKashiteru (CC-BY 3.0)\nhttps://opengameart.org/content/rain-and-thunder-loop\nLizenz: https://creativecommons.org/licenses/by/3.0/\nAls MP3 (128 kbit/s) kodiert, Loop-Übergang mit 1,5 s Überblendung.\n',
 )
 for (let name of [
   '@fontsource/pixelify-sans',

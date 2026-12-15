@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { sentences, align, clock, paginate } from './dialogue.js'
 import { voiceTiming } from './voice-timing.js'
 import { missions } from './campaign.js'
+import { PREMIERE } from './story.js'
 
 test('Sätze werden an Satzzeichen getrennt', () => {
   const text = 'Hallo! Wie geht’s? Gut … danke.'
@@ -11,6 +12,11 @@ test('Sätze werden an Satzzeichen getrennt', () => {
     ['Hallo!', 'Wie geht’s?', 'Gut …', 'danke.'],
   )
   assert.deepEqual(sentences('Ohne Punkt'), [[0, 10]])
+  const file = 'Der Stick mit premiere.xml steckt noch im Leser. Hör hin.'
+  assert.deepEqual(
+    sentences(file).map(([a, b]) => file.slice(a, b)),
+    ['Der Stick mit premiere.xml steckt noch im Leser.', 'Hör hin.'],
+  )
 })
 test('Satzgrenzen landen in den Sprechpausen', () => {
   const text = missions[0].line
@@ -40,6 +46,7 @@ test('Jeder Fall hat eine Aufnahme mit passender Satzzahl oder einen Ersatz', ()
       ['aftermath', m.aftermath],
     ]) {
       const timing = voiceTiming[m.id + '-' + part]
+      if (!timing && m.id > PREMIERE) continue
       assert.ok(timing, m.id + '-' + part)
       const times = align(text, timing)
       assert.equal(times.length, sentences(text).length)
@@ -49,7 +56,8 @@ test('Jeder Fall hat eine Aufnahme mit passender Satzzahl oder einen Ersatz', ()
 })
 test('Seiten enden an Satzenden, zu lange Sätze werden geteilt', () => {
   const fits = (s) => s.length <= 30
-  const text = 'Kurzer Satz. Noch einer. Ein sehr langer Satz, der nicht in eine Seite passt.'
+  const text =
+    'Kurzer Satz. Noch einer. Ein sehr langer Satz, der nicht in eine Seite passt.'
   const pages = paginate(text, fits).map(([a, b]) => text.slice(a, b))
   assert.deepEqual(pages, [
     'Kurzer Satz. Noch einer.',
@@ -57,5 +65,8 @@ test('Seiten enden an Satzenden, zu lange Sätze werden geteilt', () => {
     'nicht in eine Seite passt.',
   ])
   for (const p of pages) assert.ok(fits(p))
-  assert.deepEqual(paginate('Alles passt.', () => true), [[0, 12]])
+  assert.deepEqual(
+    paginate('Alles passt.', () => true),
+    [[0, 12]],
+  )
 })

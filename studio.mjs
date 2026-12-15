@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 mkdirSync('.test', { recursive: true })
 const ff = process.argv.includes('--firefox')
 const browser = ff
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({
   viewport: { width: 967, height: 909 },
   reducedMotion: 'reduce',
@@ -39,16 +39,12 @@ try {
   await p.evaluate(() => document.fonts.ready)
   await shot('studio11')
   await act('menu')
-  assert.deepEqual(await p.locator('dialog .pad button').allTextContents(), [
-    'Ton & Musik',
-    'Vollbild',
-    'Falljournal',
-    'SQL-Lexikon',
-    'Karte',
-    'Pause',
-    'Fundbüro',
-    'Spielhilfe',
-  ])
+  // Settings: sound controls inline, then fullscreen and the shift pages.
+  assert.ok(await p.locator('dialog .mixer.inline [name=music]').isVisible())
+  assert.deepEqual(
+    await p.locator('dialog .pad button[data-a]').allTextContents(),
+    ['Vollbild', 'Falljournal', 'SQL-Lexikon', 'Karte', 'Spielhilfe'],
+  )
   await shot('schicht', 'dialog')
   await act('close')
   await act('wallet')
@@ -75,11 +71,11 @@ try {
   await shot('skill-klein', 'dialog')
   await act('close')
   await p.setViewportSize({ width: 967, height: 909 })
-  await point(150, 207)
+  await point(124, 216)
   await talk('Pausensofa')
   await p.keyboard.press('e')
   await talk('Pausensofa')
-  for (const x of [353, 435]) {
+  for (const x of [352, 379]) {
     await point(x, 87)
     await talk('Serverschrank')
   }
@@ -101,7 +97,7 @@ try {
   await p.waitForSelector('canvas[aria-label="Studio 11"]')
   await p.waitForTimeout(2400)
   await shot('zurueck')
-  await point(150, 205)
+  await point(124, 220)
   await p.waitForSelector('dialog[open]')
   assert.match(await p.innerText('dialog'), /Reißnagel|Polster/)
   await act('close')
@@ -109,7 +105,7 @@ try {
   await p.waitForSelector('dialog[open]')
   assert.match(await p.innerText('dialog'), /Reißnagel/)
   await act('close')
-  await point(263, 144)
+  await point(263, 110)
   await p.waitForSelector('dialog[open]')
   assert.match(await p.innerText('dialog'), /Juna knotet/)
   await act('close')

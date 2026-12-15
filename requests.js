@@ -86,9 +86,74 @@ Auf dem Kontrollzettel stehen mehrere Änderungen. Welchen Betrag darf ich nach 
 Du sitzt am zweiten Terminal. Sag mir, was du siehst, während ich an der ersten Kasse buche.
 Ich habe zwei Karteikarten aus dem Stapel gezogen. Erklär mir eine davon vor der nächsten Probe.
 An der Abendkasse steht noch eine Gruppe. Kannst du ihre gültigen Karten heraussuchen?
-Wir bereiten eine zusätzliche Vorstellung vor. Für die Tür brauche ich eine letzte Kontrolle der aktiven Karten.`.split(
-    '\n',
-  )
+Wir bereiten eine zusätzliche Vorstellung vor. Für die Tür brauche ich eine letzte Kontrolle der aktiven Karten.
+Hanne fragt, wie viel Arbeit eine Preisänderung in meiner langen Liste macht. Zählst du für mich nach?
+Ich lerne die vier Arten von Integrität für das Programmheft. Fragst du mich ab?
+Tarek will noch eine Abhängigkeit geprüft haben, bevor er weiterzeichnet. Schaust du in die Liste?
+Ich habe am Whiteboard eine Hülle ausgerechnet und bin nicht sicher. Rechnest du nach?
+Bevor ich die nächste Tabelle zerschneide, will ich die Normalformen sicher können. Fragst du mich ab?
+Tarek streitet mit mir über Zerlegungen. Hilfst du mir, ihm die Regel zu erklären?
+Herr Kern hat noch eine Formel geschickt. Übersetzt du sie mir in SQL?
+Hanne will wissen, ob ihre Lieferliste noch an einer anderen Stelle widersprüchlich ist. Prüfst du das?
+Für den Dienstplan der Helfer brauche ich noch eine kurze Übersicht. Ziehst du sie aus der Liste?
+Tarek hat noch einen Zettel mit Sätzen geschrieben. Liest du ihn mit mir durch?
+Ich zeichne die Skizze für die Technik ab. Prüfst du, ob ich die Formen richtig erkenne?
+Ich plane die Kasse und brauche die Buchstaben an Tareks Linien in Worten. Liest du sie mir vor?
+Tarek hat noch eine Ecke weitergezeichnet. Schaust du, ob dort eine Regel verletzt ist?
+Die Helferliste wird länger. Hilfst du mir, die Leitungen und Schichten richtig einzuzeichnen?
+Am Empfang kommen wieder gemischte Gruppen. Ordnest du mir die Gäste im Modell zu?
+Hanne fragt nach alten Preisen auf ihren Lieferscheinen. Erklärst du mir, wo die hingehören?
+Tarek hat noch eine Prüfungsangabe gefunden. Gehst du sie mit mir durch?
+Die Crew will wieder Pizza. Prüfst du vorher noch eine Frage zum Bestellmodell?
+Die Probe beginnt gleich. Fragst du mich vorher noch zu unserem Vereinsmodell ab?
+Tarek will wissen, ob wirklich jeder Kasten eine Tabelle bekommen hat. Prüfst du mit mir nach?
+Am Empfang kommen neue Buchungen. Hilfst du mir, sie in die richtige Tabelle zu legen?
+Tarek plant noch einen Saal ein. Prüfst du, wohin der Verweis gehört?
+Ich schreibe den Schließplan für die Säle. Prüfst du die Saalwarte mit mir?
+Am Empfang stehen wieder Gäste aus allen drei Gruppen. Ordnest du sie für mich ein?
+An der Kasse hängt dein Schema. Fragst du mich noch einmal die Schreibweise ab?
+Tarek hat noch eine Prüfungsangabe in Textform. Gehst du sie mit mir durch?
+Ida nimmt eine neue Person auf. Prüfst du die Abteilungsdatei?
+Der Leser hält beim Filmtitel an. Siehst du den Fehler?
+Der Import lehnt eine lesbare Datei ab. Erklärst du mir den Unterschied?
+Ich will eine Karte ohne Jahr ablegen. Passt sie zur DTD?
+Die Überschrift rutscht aus dem Rahmen. Prüfst du die Stufe?
+Im Vorspann fehlt die zweite Regie. Wie speichern wir beide?
+Ich kopiere die Premiere. Kontrollierst du vorher die Tags?
+Heute gibt es zwei Gespräche hintereinander. Darf das im Plan stehen?
+Die Summe auf dem alten Bon überrascht mich. Schaust du nach?
+Sam braucht noch einen Film als JSON. Schreibst du ihn mit mir?
+In Sams Liste fehlen wieder Werte. Hilfst du mir, sie richtig einzutragen?
+Sam baut eine neue Seite in der App. Verschachteln oder verweisen, was meinst du?
+An der Kasse hängt wieder eine kaputte Datei. Findest du den Fehler?
+Sam will den Spielplan erweitern. Gehst du die Übung noch einmal mit mir durch?
+Sam braucht Titel ohne Tags. Zeigst du mir den letzten Schritt?
+Ida sucht eine Filmrolle am Etikett. Welchen Filter braucht sie?
+Für die Beleuchtung brauche ich den Saal und die Laufzeit. Hilfst du mir?
+Tarek möchte den Saalplan neu sortieren. Was kommt zuerst?
+Die Redaktion will eine XML-Datei. Gehst du die Druckprobe mit mir durch?
+Im Dienstplan fehlen die Abteilungsnamen. Prüfst du die Pfade mit mir?
+Auf dem Bon fehlt ein Stempel. Welche Filiale gehört dazu?
+Hanne packt die Essen ein. Wie zählen wir die Personen pro Team?
+Der Fahrer braucht wieder die Reihenfolge der Filialen. Rechnest du mit?
+Der Server ächzt schon wieder. Größerer Rechner oder mehr Rechner, was meinst du?
+Am Kassenhäuschen zeigen zwei Bildschirme verschiedene Zahlen. Ist das schlimm?
+Die Leitung nach Studio 12 wackelt. Verkaufen wir weiter oder warten wir?
+Nika fragt, ob wir spiegeln oder aufteilen. Gehst du es mit mir durch?
+Tarek hat noch eine Datenbank auf seiner Liste. In welche Schublade gehört sie?
+Es sind neue Feedbackkarten gekommen. Zählst du die Wörter mit mir?
+Herr Kern will die Vergleichstabelle noch einmal sehen. Fragst du mich ab?
+Am Empfang kommen neue Feedbacks an. Hilfst du mir, sie zu lesen und zu ordnen?
+Für die Planung brauche ich wieder die schlechten Bewertungen zuerst. Filterst du mit mir?
+Ein neuer Film kommt dazu. Bettest du sein Feedback mit mir ein?
+Hanne will eine zweite Datenbank für den Markt. Richtest du sie mit mir ein?
+Der Sensor hat neue Werte geschickt. Fragst du sie mit mir ab?
+Die Rechnung für den Monitor liegt wieder auf meinem Tisch. Wer macht noch mal was?
+Mein Spickzettel ist verschmiert. Gehst du die Befehle noch einmal mit mir durch?
+Hanne hat ein neues Aufgabenblatt für den Kühlraum. Tippst du die Befehle mit mir?
+Nika will deinen Merkzettel noch einmal sehen. Schreibst du ihn mit mir aus dem Kopf?
+Ari hat noch eine Beschreibung von Toprast. Zeichnest du sie mit mir in dreißig Minuten?
+Juna stellt die Uhr für eine zweite Probe. Machst du mit?`.split('\n')
 
 export function requestFor(m, task) {
   if (task.bug) return task
@@ -97,9 +162,7 @@ export function requestFor(m, task) {
     line:
       task.source === undefined
         ? reasons[m.id - 1]
-        : 'Die nächste Schicht übernimmt unseren Fall „' +
-          m.title +
-          '“. Kannst du den entscheidenden Schritt noch einmal für die Übergabe durchgehen?',
+        : 'Die nächste Schicht übernimmt unseren Fall. Kannst du den entscheidenden Schritt noch einmal für die Übergabe durchgehen?',
     role: 'Nebenmission',
   }
 }

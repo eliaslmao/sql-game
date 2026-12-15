@@ -2,7 +2,10 @@ import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { skipTalk } from './path-test.mjs'
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({
+  args: ['--mute-audio'],
+  channel: 'chrome',
+})
 try {
   for (const mode of ['broken', 'blocked', 'full']) {
     const page = await browser.newPage()

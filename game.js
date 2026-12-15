@@ -1,5 +1,13 @@
+import {
+  plantLines,
+  sofaLines,
+  rackLines,
+  greetings,
+  credits as festivalCredits,
+  closingText,
+} from './office-lines.js'
 import { siteOf } from './district.js'
-import { coin } from './coin.js'
+import { coin, gem } from './coin.js'
 import { article, sourceLink } from './handbook.js'
 import { cue, mixer, focusSound } from './sound.js'
 import { init, loop, heroes } from './loop.js'
@@ -19,10 +27,25 @@ import {
 } from './levels.js'
 import { unlocked, specialties } from './skills.js'
 import { mapArt, mapView } from './town.js'
-import { speaker, stopVoice, voiceClip } from './sound.js'
+import {
+  speaker,
+  recorded,
+  clipButton,
+  stopVoice,
+  voiceClip,
+  recording,
+  autoPlay,
+} from './sound.js'
 import { dialogue } from './dialogue.js'
+import { courier } from './courier.js'
 import { office, portrait, face } from './office.js'
 import { missions, cast, chapters } from './campaign.js'
+import { PREMIERE, LAST, ENDING } from './story.js'
+import { parseForm, diagram } from './erm.js'
+import { schemaView } from './rdm.js'
+import { jsonView } from './json.js'
+import { collectionTables } from './mongo.js'
+import { startState, pointTables } from './influx.js'
 import { setup, display } from './seeds.js'
 import {
   limitFor,
@@ -261,6 +284,8 @@ const tutor = teacher({
     back = fn
   },
 })
+// The build includes only local recordings matching this text and speaker.
+const narrator = (line) => recording(4, line)
 function offer(t, go, resume = false) {
   hide()
   talkBox.open({
@@ -268,6 +293,7 @@ function offer(t, go, resume = false) {
     role: roles[t.who] + ' · ' + (t.role || 'Fehlersuche'),
     face: face(cast[t.who]),
     text: t.line,
+    voice: recording(t.who, t.line),
     choices: [
       [resume ? 'Fortsetzen' : 'Ich helfe dir', go],
       ['Andere Aufgabe', () => logbook.board()],
@@ -327,12 +353,32 @@ const pause = office($('canvas'), interact, () => ({
   done: completed(),
   films: arcade.films(),
   side: state.side,
+  errand: errands.view(),
 }))
 const roles = ['Empfang', 'Produktion', 'Technik', 'Finanzen']
 const talkBox = dialogue({ root: $('main'), pause, voice: voiceClip, cue })
+// Errand chains: stops across the map, the printer and the bag.
+const errands = courier({
+  w,
+  save,
+  refresh,
+  show,
+  panel,
+  close,
+  row,
+  btn,
+  esc,
+  grade,
+  schema,
+  table,
+  talkBox,
+  solved: completed,
+  cue,
+})
 $('#mini').innerHTML = mapArt() + '<i class="here"></i><b>Karte</b>'
 $('#wallet').innerHTML =
-  '<i aria-hidden="true">◆</i><span id="wp"></span><span class="coins">' +
+  gem +
+  '<span id="wp"></span><span class="coins">' +
   coin +
   '<span id="coins"></span></span><b>Skilltree</b>'
 function hud() {
@@ -367,6 +413,7 @@ function refresh() {
   $('#quest').classList.toggle('outdoors', w.scene === 1)
   $('#quest').innerHTML = logbook.footer()
   hud()
+  errands.hud()
   $('#crew').innerHTML = heroes
     .map((name, i) => {
       const known = unlocked(w, i)
@@ -552,6 +599,24 @@ function wakeUp() {
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && sleeping(w)) wakeUp()
 })
+// In fullscreen, Esc with nothing open shows the settings, where
+// "Vollbild verlassen" ends fullscreen (holding Esc works as well).
+addEventListener('keydown', (e) => {
+  if (
+    e.key !== 'Escape' ||
+    e.repeat ||
+    !document.fullscreenElement ||
+    document.querySelector('dialog[open]') ||
+    !$('#talk').hidden ||
+    sleeping(w)
+  )
+    return
+  e.preventDefault()
+  $('#gear').click()
+})
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) navigator.keyboard?.unlock?.()
+})
 function closet() {
   const outfit = dress(w)
   const groups = [
@@ -604,7 +669,35 @@ function closet() {
   )
 }
 function interact(i) {
+  if (i === 31 && errands.visit('Fundbüro')) return
   if (i === 31) return trail.active() ? trail.clue() : trail.list()
+  // Errand stops: the printer, Tarek, the fruit stand and colleagues whose
+  // own case is not waiting right now.
+  if (i === 'printer') return errands.visit('Drucker')
+  if (i === 'tarek') return errands.visit('Tarek')
+  if (i === 'terminal') return errands.visit('Terminal')
+  if (i === 'ida') return errands.visit('Ida')
+  if (i === 'mira') return errands.visit('Mira')
+  if (i === 'sam') return errands.visit('Sam')
+  if (i === 'monitor') return errands.visit('Monitor')
+  if (
+    i === 29 &&
+    errands.visit('Obststand', [['Schicht am Stand', () => play.job()]])
+  )
+    return
+  if (
+    i < 4 &&
+    !w.scene &&
+    !trail.active() &&
+    !(
+      target() === i &&
+      current() &&
+      logbook.canStart() &&
+      theme(current().id).site === 0
+    ) &&
+    errands.visit(cast[i])
+  )
+    return
   if (i >= 40) {
     const key = w.scene + '_' + i
     w.plants ??= {}
@@ -614,12 +707,8 @@ function interact(i) {
       name: taps >= 3 ? 'Sir Blatt' : 'Zimmerpflanze',
       role: taps >= 3 ? 'Leitung Photosynthese' : '',
       face: '<span style="font-size:20px">🌱</span>',
-      text: [
-        'Die Blätter rascheln. War das ein Seufzer?',
-        'Ein Blatt tippt ungeduldig an den Topfrand.',
-        'Na endlich! Ich warte seit drei Geschäftstagen auf ein Glas Wasser.',
-        'Bitte keine Meetings vor Sonnenaufgang. Ich arbeite mit Licht.',
-      ][Math.min(3, taps - 1)],
+      text: plantLines[Math.min(3, taps - 1)],
+      voice: narrator(plantLines[Math.min(3, taps - 1)]),
     })
   }
   if (i === 30) {
@@ -648,17 +737,7 @@ function interact(i) {
   if (i === 8) return trail.list()
   if (i === 7 || i === 9) {
     const sofa = i === 7
-    const lines = sofa
-      ? [
-          'Zwischen den Kissen knistert etwas. Eine alte Kinokarte für zwei. Auf der Rückseite steht „Reihe 7 gehört uns.“',
-          'Ein rotes Band steckt in der Ritze. Ob es jemand vermisst? Frag drüben im Fundbüro nach.',
-          'Ich bin für kurze Pausen zuständig. Für den Tiefschlaf ist das Bett zu Hause besser geeignet.',
-        ]
-      : [
-          'Ein grünes Licht blinkt im Takt. Nika hat einen Zettel ans Gehäuse geklebt. „Wenn es summt, arbeitet es.“',
-          'Neben der Lüftung steckt ein winziger Schlüssel. Hat den schon jemand im Fundbüro gemeldet?',
-          'Eine Nachricht von Nika leuchtet auf. „Die Sicherung ist fertig. Du kannst weiterarbeiten.“',
-        ]
+    const lines = sofa ? sofaLines : rackLines
     const taps = (w.furniture ??= {})
     const count = taps[i] || 0
     taps[i] = count + 1
@@ -667,6 +746,7 @@ function interact(i) {
       name: sofa ? 'Pausensofa' : 'Serverschrank',
       role: sofa ? 'Studio 11' : 'Technik',
       text: lines[count % lines.length],
+      voice: narrator(lines[count % lines.length]),
       face: sofa
         ? '<svg viewBox="0 0 24 20"><path fill="#713e55" d="M3 3h18v6h3v9H0V9h3z"/><path fill="#f58985" d="M4 4h16v6H4zM1 10h3v6H1zm19 0h3v6h-3z"/><path fill="#ca686e" d="M5 11h14v5H5z"/><path fill="#ffda83" d="M6 8h5v5H6z"/></svg>'
         : '<svg viewBox="0 0 20 20"><path fill="#797296" d="M2 0h16v20H2z"/><path stroke="#302745" stroke-width="4" d="M3 4h14M3 10h14M3 16h14"/><path stroke="#83e9b7" stroke-width="2" d="M13 4h3m-3 6h3m-3 6h3"/></svg>',
@@ -687,15 +767,8 @@ function interact(i) {
     name: cast[i],
     role: roles[i],
     face: face(cast[i]),
-    text: old
-      ? old.aftermath
-      : [
-          'Das Lesegerät spinnt. Schau mal, wie viele da draußen stehen.',
-          'Den Saal haben wir gestern verlegt. Heute früh war das Schild schon wieder falsch.',
-          'Im Technikraum ist es schön kühl. Den Servern gefällt’s.',
-          'Die Kaffeemaschine läuft. Immerhin etwas.',
-        ][i],
-    voice: old ? old.id + '-aftermath' : null,
+    text: old ? old.aftermath : greetings[i],
+    voice: old ? old.id + '-aftermath' : recording(i, greetings[i]),
     choices: old
       ? [
           ['Üben · ' + theme(old.id).name, 'topic-' + old.id],
@@ -704,6 +777,42 @@ function interact(i) {
       : [],
   })
 }
+// The narrator's mark: a cinema ticket, as in the briefing dialogue.
+const ticketFace =
+  '<svg viewBox="0 0 20 18"><path fill="#f3bd72" d="M1 3h18v12H1z"/><path fill="#493558" d="M0 7h3v4H0zm17 0h3v4h-3zM12 3h1v3h-1zm0 5h1v2h-1zm0 4h1v3h-1zM6 6h2v6H6zM4 8h6v2H4z"/></svg>'
+// "Die Geschichte bisher": open, one play button for all recordings, and a
+// face for whoever speaks each part.
+function backstory(m) {
+  const opening = book.scenes[m.id - 1].opening
+  const parts = [
+    [narrator(opening), ticketFace, 'Erzählung', opening],
+    [recorded(m.id + '-line'), face(cast[m.actor]), cast[m.actor], m.line],
+  ]
+  const clips = parts.map(([clip]) => clip).filter(Boolean)
+  return (
+    '<section class="backstory" data-parts><h3>Die Geschichte bisher' +
+    clipButton(clips.join(' ')) +
+    '</h3>' +
+    parts
+      .map(
+        ([clip, art, who, text]) =>
+          '<p ' +
+          (clip ? 'data-part' : '') +
+          '><span class="face" title="' +
+          who +
+          '" aria-label="' +
+          who +
+          '">' +
+          art +
+          '</span><span>' +
+          esc(text) +
+          '</span></p>',
+      )
+      .join('') +
+    '</section>'
+  )
+}
+const toldStories = new Set()
 function briefing(a) {
   if (!logbook.canStart()) return logbook.board()
   m = a
@@ -711,8 +820,9 @@ function briefing(a) {
   talkBox.open({
     name: 'Kapitel ' + m.chapter,
     role: chapters[m.chapter - 1] + ' · ' + stations[theme(m.id).site],
-    face: '<svg viewBox="0 0 20 18"><path fill="#f3bd72" d="M1 3h18v12H1z"/><path fill="#493558" d="M0 7h3v4H0zm17 0h3v4h-3zM12 3h1v3h-1zm0 5h1v2h-1zm0 4h1v3h-1zM6 6h2v6H6zM4 8h6v2H4z"/></svg>',
+    face: ticketFace,
     text: book.scenes[m.id - 1].opening,
+    voice: narrator(book.scenes[m.id - 1].opening),
     onEnd: () => spokenBriefing(a),
     onCancel: () => {},
   })
@@ -754,8 +864,60 @@ function table(columns, values) {
     ' Zeilen</small>'
   )
 }
+// Relation and its functional dependencies for closure and key tasks.
+function relation(t) {
+  return (
+    '<h3>Relation &amp; Abhängigkeiten</h3><div class="relation"><p><b>Attribute</b> ' +
+    esc(t.attrs.join(', ')) +
+    '</p><ul>' +
+    t.fds
+      .map(([left, right]) => '<li>' + esc(left) + ' → ' + esc(right) + '</li>')
+      .join('') +
+    '</ul></div>'
+  )
+}
+// Chapter 18: the simulated MongoDB collections or InfluxDB measurements.
+function consoleData(t, v) {
+  const box = (title, size, body) =>
+    '<details open class="dataset"><summary><b>' +
+    esc(title) +
+    '</b><span>' +
+    esc(size) +
+    '</span></summary>' +
+    body +
+    '</details>'
+  if (t.mongo)
+    return (
+      '<h3>Sammlungen · Simulation</h3>' +
+      collectionTables(t.collections, v)
+        .map((c) =>
+          box(c.name, c.size + ' Dokumente', table(c.columns, c.values)),
+        )
+        .join('')
+    )
+  const state = startState(t.influx, v)
+  return (
+    '<h3>InfluxDB · Simulation</h3><p class="dim">Datenbanken: ' +
+    esc(Object.keys(state.dbs).join(', ')) +
+    ' · ausgewählt: ' +
+    esc(state.use || 'keine') +
+    '</p>' +
+    pointTables(state)
+      .map((m) =>
+        m.name
+          ? box(
+              m.db + ' · ' + m.name,
+              m.values.length + ' Punkte',
+              table(m.columns, m.values),
+            )
+          : '<p class="dim">Datenbank ' + esc(m.db) + ' · noch leer</p>',
+      )
+      .join('')
+  )
+}
 function schema(t, v) {
-  const seeds = setup(v)
+  if (t.mongo || t.influx) return consoleData(t, v)
+  const seeds = setup(v, t)
   return t.tables
     .map((name) => {
       const [cols, rows] = seeds[name]
@@ -793,6 +955,43 @@ function schema(t, v) {
     })
     .join('')
 }
+// One select per line; the hidden #sql field keeps the draft as "Label: Wahl" lines.
+function formEditor(t, draft) {
+  let chosen = new Map()
+  try {
+    chosen = parseForm(draft)
+  } catch {}
+  const key = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+  return (
+    '<div class="form-task">' +
+    t.form
+      .map(
+        (f, i) =>
+          '<label><span>' +
+          esc(f.label) +
+          '</span><select data-field="' +
+          i +
+          '" aria-label="' +
+          esc(f.label) +
+          '"><option value="">wählen …</option>' +
+          f.options
+            .map(
+              (o) =>
+                '<option' +
+                (chosen.get(key(f.label)) === key(o) ? ' selected' : '') +
+                '>' +
+                esc(o) +
+                '</option>',
+            )
+            .join('') +
+          '</select></label>',
+      )
+      .join('') +
+    '</div><input type="hidden" id="sql" value="' +
+    esc(draft) +
+    '">'
+  )
+}
 function work(a, index = state.steps[a.id] || 0, repeat = false) {
   replay = repeat
   m = a
@@ -807,23 +1006,63 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
       ? practiceKey(m.id, m.practice)
       : (repeat ? 'r' : '') + m.id + '-' + step
   const d = state.draft[id] ?? task.start ?? ''
+  const taskSpeaker =
+    m.practice === undefined
+      ? speaker(m.id, 'task' + step)
+      : task.source !== undefined
+        ? speaker(m.id, 'task' + task.source)
+        : clipButton(recording(task.who ?? m.actor, task.prompt))
   const choices = task.choices?.slice().sort((a, b) => a.localeCompare(b, 'de'))
-  const editor = choices
-    ? '<select id="sql" aria-label="Antwort"><option value="">Antwort wählen …</option>' +
-      choices
-        .map(
-          (s) =>
-            '<option ' +
-            (d === s ? 'selected' : '') +
-            '>' +
-            esc(s) +
-            '</option>',
-        )
-        .join('') +
-      '</select>'
-    : '<textarea id="sql" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="Schreibe hier deine Abfrage …">' +
-      esc(d) +
-      '</textarea>'
+  const catalog = m.chapter === 14 || !!task.xml
+  const paths = m.chapter === 16
+  const autocomplete =
+    !task.xml && !task.path && !task.rehearsal && !task.recall && w.skills.tab1
+  const material = (title, source, css = 'catalog') =>
+    source
+      ? '<h3>' +
+        title +
+        '</h3><pre class="' +
+        css +
+        '">' +
+        esc(source) +
+        '</pre>'
+      : ''
+  const editor = task.form
+    ? formEditor(task, d)
+    : choices
+      ? '<select id="sql" aria-label="Antwort"><option value="">Antwort wählen …</option>' +
+        choices
+          .map(
+            (s) =>
+              '<option ' +
+              (d === s ? 'selected' : '') +
+              '>' +
+              esc(s) +
+              '</option>',
+          )
+          .join('') +
+        '</select>'
+      : '<textarea id="sql" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="' +
+        (task.path
+          ? 'Schreibe hier deinen ' + task.path + '-Ausdruck …'
+          : task.xml
+            ? 'Schreibe hier ' + task.xml + ' …'
+            : task.fds
+              ? 'Schreibe Mengen wie {a, b} …'
+              : task.rdm
+                ? 'Saal (_name_, plaetze) …'
+                : task.json
+                  ? '{"titel": "Nachtzug", …}'
+                  : task.mongo
+                    ? 'db.feedback.find({ … })'
+                    : task.influx
+                      ? 'SELECT … FROM temperatur'
+                      : task.recall
+                        ? 'Schreibe hier deinen Merkzettel …'
+                        : 'Schreibe hier deine Abfrage …') +
+        '">' +
+        esc(d) +
+        '</textarea>'
   show(
     stations[theme(m.id).site] +
       '　/　' +
@@ -831,24 +1070,33 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
         ? task.bug
           ? 'Kollegen helfen'
           : 'Nebenmission'
-        : 'SQL-Werkbank'),
+        : paths
+          ? 'Archiv · ' + (task.path || 'XML in Oracle')
+          : catalog
+            ? 'Archiv · XML und DTD'
+            : 'SQL-Werkbank'),
     `<div class="grid"><div>
  <span class="tag">#${m.id} · ${cast[task.bug ? task.who : m.actor]}　/　Teil ${step + 1} von ${m.steps.length}</span>
- <h1>${m.title} ${m.practice === undefined ? speaker(m.id, 'task' + step) : task.source !== undefined ? speaker(m.id, 'task' + task.source) : ''}</h1>${/Ü\d+/.test(book.goals[m.id - 1].refs) ? '<small>Eigene Kursvariante</small>' : ''}${task.bug ? '<p class="talk">„' + esc(task.line) + '“</p>' : ''}<p>${esc(task.prompt)}</p>
- ${m.practice === undefined ? '<details><summary>Die Geschichte bisher</summary><p>' + esc(book.scenes[m.id - 1].opening) + '</p><p>' + esc(m.line) + '</p></details>' : ''}
- <details ${!repeat || task.bug ? 'open' : ''}><summary>Kurz erklärt</summary>${esc(task.lesson)}</details>
- ${row(btn('help', 'Hinweis'), btn('ref', 'Nachschlagen'), w.skills.phone ? btn('teacher', 'Handy · Herr Kern', true) : '<button disabled title="Im Skilltree unter Hilfe freischalten">🔒 Handy</button>')}<div id="hints"></div>
- ${task.tables.length ? '<h3>Schema &amp; Daten</h3>' : ''}${schema(task, +repeat)}
+ <h1>${m.title} ${taskSpeaker}</h1>${/Ü\d+/.test(book.goals[m.id - 1].refs) ? '<small>Eigene Kursvariante</small>' : ''}${task.bug ? '<p class="talk">' + clipButton(recording(task.who, task.line)) + '„' + esc(task.line) + '“</p>' : ''}<p>${esc(task.prompt)}</p>
+ ${task.path ? material(task.label, task.documents[+repeat], 'catalog path-source') : catalog ? material('Idas Notiz', task.text) + material('Beispieldatei', task.sample) + material('Vorgegebene DTD', task.dtd) : task.text ? '<h3>' + (task.heading || task.label || (task.paper ? 'Angabe' : task.json ? (task.start ? 'Sams Datei' : 'Sams Daten') : 'Tareks Notiz')) + '</h3><div class="brief' + (task.json || task.mongo ? ' data' : '') + '">' + esc(task.text) + '</div>' : ''}${task.paper ? '<p class="notice"><b>Papieraufgabe · ' + task.paper + ' Minuten</b> · Zeichne zuerst auf Papier, ohne Lösung und ohne Unterlagen. Trage danach rechts ein, was in deiner Zeichnung steht. Tareks Lösungsvorschlag erscheint nach der Abgabe.</p>' : ''}
+ ${m.practice === undefined ? backstory(m) : ''}
+ ${task.rehearsal ? '<p class="notice"><b>Generalprobe</b> · ohne Erklärung, Hinweise und Nachschlagen. Die Lösung siehst du nach der Abgabe.</p>' : '<details ' + (!catalog && !paths && (!repeat || task.bug) ? 'open' : '') + '><summary>Kurz erklärt</summary>' + esc(task.lesson) + '</details>'}
+ <div${task.rehearsal ? ' hidden' : ''}>${row(btn('help', 'Hinweis'), btn('ref', 'Nachschlagen'), w.skills.phone ? btn('teacher', 'Handy · Herr Kern', true) : '<button disabled title="Im Skilltree unter Hilfe freischalten">🔒 Handy</button>')}<div id="hints"></div></div>
+ ${task.fds ? relation(task) : ''}${task.tables.length ? '<h3>Schema &amp; Daten</h3>' : ''}${schema(task, +repeat)}
  ${task.trace ? '<div id="sim"></div>' : ''}
  <details><summary>Arbeitsnotizen</summary><textarea id="notes" placeholder="Welche Spur hast du gefunden?">${esc(state.notes[m.id] || '')}</textarea></details>
- </div><div><div id="timer"></div><h3>${choices ? 'Deine Entscheidung' : task.recall ? 'Merkzettel' : task.bug ? 'Abfrage reparieren' : 'SQL-Editor'}</h3>
+ </div><div><div id="timer"></div>${task.diagram ? diagram(task.diagram, 'Tareks Skizze') : ''}<h3>${choices ? 'Deine Entscheidung' : task.form ? 'Deine Zuordnung' : task.path ? task.path + '-Editor' : task.xml ? task.xml + '-Editor' : task.rdm ? 'Dein Schema' : task.json ? 'Dein JSON' : task.mongo ? 'MongoDB-Konsole' : task.influx ? 'InfluxDB-Konsole' : task.fds ? (task.kind === 'closure' ? 'Deine Hülle' : 'Deine Schlüssel') : task.recall ? 'Merkzettel' : task.bug ? 'Abfrage reparieren' : 'SQL-Editor'}</h3>
  ${editor}
- <small class="dim">${choices ? 'Oracle · Verständnisfrage' : 'Oracle-Lernmodus · SQLite mit Oracle-Funktionen · jeder Lauf startet frisch' + (w.skills.tab1 ? ' · Tab ergänzt Namen' : '')}</small>
- ${row(choices || task.recall ? '' : btn('run', '▷ Ausführen'), btn('submit', 'Abgeben ✓', true), btn('reset', 'Zurücksetzen'))}
- <div id="result" aria-live="polite"><div class="notice">${task.recall ? 'Schreibe frei in eigenen Worten.' : choices ? 'Wähle die passende Aussage.' : 'Mit Strg + Enter kannst du deine Abfrage testen. Die Abgabe prüft auch einen zweiten Datensatz.'}</div></div>
+ <small class="dim">${paths ? (task.path ? 'Lokale Simulation · Dokument ist geladen · Reihenfolge wie in der Datei, außer bei Sortierung' : 'Verständnisfrage · keine Oracle-Verbindung') : catalog ? 'XML und DTD · lokale Kurssimulation ohne Oracle' + (task.xml === 'DTD' ? ' · nur Deklarationen, ohne DOCTYPE' : '') : task.recall ? 'Stichwortprüfung und Selbstkontrolle' : choices ? 'Oracle · Verständnisfrage' : task.form ? 'ERM nach Chen · Kursnotation · jede Zeile braucht eine Wahl' : task.rdm ? 'Textform · eine Tabelle pro Zeile · Schlüssel zwischen _Unterstrichen_ · Fremdschlüssel mit #' : task.json ? 'JSON · Schlüssel und Texte in doppelten Anführungszeichen · Reihenfolge der Schlüssel egal' : task.mongo ? 'Simulation einer MongoDB-Shell im Browser · Befehle wie db.feedback.find() · ein Befehl pro Zeile · jeder Lauf startet mit frischen Daten' : task.influx ? 'Simulation einer InfluxDB-1.x-Konsole im Browser · ein Befehl pro Zeile · jeder Lauf startet frisch' : task.fds ? 'Mengenschreibweise · Reihenfolge egal · mehrere Mengen mit ; oder neuer Zeile trennen' : 'Oracle-Lernmodus · SQLite mit Oracle-Funktionen · jeder Lauf startet frisch' + (autocomplete ? ' · Tab ergänzt Namen' : '')}</small>
+ ${row(choices || task.recall || task.form ? '' : btn('run', '▷ Ausführen'), btn('submit', 'Abgeben ✓', true), btn('reset', 'Zurücksetzen'))}
+ <div id="result" aria-live="polite"><div class="notice">${task.path ? 'Ausführen zeigt Typ und Wert jedes Treffers. Die Abgabe prüft auch eine zweite Datei.' : task.recall ? 'Schreibe frei in eigenen Worten.' : choices ? 'Wähle die passende Aussage.' : task.form ? 'Wähle in jeder Zeile. Die Abgabe nennt dir die erste Zeile, die noch nicht stimmt.' : task.xml === 'DTD' ? 'Ausführen prüft die Beispieldatei. Die Abgabe prüft auch andere Folgen und alle Wertlisten.' : task.xml ? 'Ausführen prüft die XML-Syntax und eine vorgegebene DTD. Die Abgabe vergleicht auch die Daten.' : task.rdm ? 'Ausführen zeigt, wie das Spiel dein Schema liest. Die Abgabe vergleicht Tabellen, Schlüssel und Verweise mit dem Modell.' : task.json ? 'Ausführen prüft die Schreibweise wie JSONLint und zeigt jeden Wert mit Pfad und Typ. Die Abgabe vergleicht die Struktur mit Sams Daten.' : task.mongo ? 'Ausführen zeigt die gefundenen Dokumente als Tabelle, nach einer Änderung die ganze Sammlung. Die Abgabe vergleicht das Ergebnis, auch mit einem zweiten Datensatz.' : task.influx ? 'Ausführen zeigt die Antwort der Datenbank. Die Abgabe vergleicht das Ergebnis oder die Datenbanken am Ende, auch mit einem zweiten Datensatz.' : task.fds ? 'Ausführen zeigt, wie das Spiel deine Mengen liest. Die Abgabe prüft sie gegen die Abhängigkeiten.' : 'Mit Strg + Enter kannst du deine Abfrage testen. Die Abgabe prüft auch einen zweiten Datensatz.'}</div></div>
  </div></div>`,
     true,
   )
+  if (m.practice === undefined && !repeat && !toldStories.has(m.id)) {
+    toldStories.add(m.id)
+    autoPlay($('.backstory .speaker'))
+  }
   if (!repeat || m.practice !== undefined)
     clock.start(id, task, chapterOf(m.id))
   else clockId = null
@@ -862,11 +1110,23 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
     state.notes[m.id] = e.target.value
     save()
   }
+  if (task.form)
+    for (const box of document.querySelectorAll('[data-field]'))
+      box.onchange = () => {
+        $('#sql').value = task.form
+          .map((f, i) => {
+            const v = $('[data-field="' + i + '"]').value
+            return v ? f.label + ': ' + v : ''
+          })
+          .filter(Boolean)
+          .join('\n')
+        $('#sql').dispatchEvent(new Event('input'))
+      }
   $('#sql').onkeydown = (e) => {
     if (e.ctrlKey && e.key === 'Enter' && !task.choices && !task.recall)
       run(false)
   }
-  attach($('#sql'), w, task, setup(0))
+  if (autocomplete) attach($('#sql'), w, task, setup(0))
   hints()
 }
 function trace(i) {
@@ -1021,32 +1281,113 @@ async function run(submit) {
         '</pre>' +
         row(btn('compare', 'Verglichen', true), btn('revise', 'Überarbeiten')),
     )
-  if (res.ok && m.practice === undefined && !replay && !task.choices)
+  if (
+    res.ok &&
+    m.practice === undefined &&
+    !replay &&
+    !task.choices &&
+    !task.fds &&
+    !task.form &&
+    !task.rdm &&
+    !task.xml &&
+    !task.path &&
+    !task.json &&
+    !task.mongo &&
+    !task.influx
+  )
     learnWords(w, input)
   if (res.ok) return resolveStep(res.result)
   if (res.ok === false && !res.reason)
     res.reason = 'Überlege noch einmal, welche Regel hier gilt.'
-  const result = res.result ? table(res.result.columns, res.result.values) : ''
+  // A form's choices are already visible in its selects.
+  const result =
+    res.result && !task.form ? table(res.result.columns, res.result.values) : ''
   $('#result').innerHTML =
     (res.error
-      ? '<div class="error"><b>SQL-Fehler</b> · ' +
-        esc(message(res.error)) +
+      ? '<div class="error"><b>' +
+        (task.fds || task.form || task.rdm || task.xml || task.path || task.json
+          ? 'Schreibweise'
+          : task.mongo || task.influx
+            ? 'Konsole'
+            : 'SQL-Fehler') +
+        '</b> · ' +
+        esc(
+          task.fds ||
+            task.form ||
+            task.rdm ||
+            task.xml ||
+            task.path ||
+            task.json ||
+            task.mongo ||
+            task.influx
+            ? res.error
+            : message(res.error),
+        ) +
         '</div>'
       : res.reason
         ? '<div class="error"><b>Noch nicht gelöst</b> · ' +
           esc(res.reason) +
           '</div>'
-        : '<div class="ok">Ausgeführt · Bereit zur Abgabe</div>') + result
+        : '<div class="ok">' +
+          (task.xml === 'DTD'
+            ? 'Beispieldatei gültig'
+            : task.xml
+              ? task.dtd
+                ? 'Wohlgeformt und gültig'
+                : 'Wohlgeformt'
+              : task.fds
+                ? 'So liest das Spiel deine Mengen'
+                : task.rdm
+                  ? 'So liest das Spiel dein Schema'
+                  : task.json
+                    ? 'Gültiges JSON'
+                    : res.note || 'Ausgeführt') +
+          ' · Bereit zur Abgabe</div>') + result
 }
 function resolveStep(result) {
   cue('pass')
-  const evidence = result
-    ? '<details><summary>Geprüftes Ergebnis · ' +
-      result.values.length +
-      ' Zeilen</summary>' +
-      table(result.columns, result.values) +
-      '</details>'
-    : ''
+  const evidence =
+    (task.rehearsal && !task.xml
+      ? '<details><summary>Lösung ansehen</summary><pre>' +
+        esc(task.answer) +
+        '</pre><p>' +
+        esc(task.lesson) +
+        '</p></details>'
+      : '') +
+    (task.after
+      ? '<h3>Tareks Lösungsvorschlag</h3>' +
+        diagram(task.after, 'Lösungsvorschlag') +
+        '<p class="dim">Vergleiche mit deiner Zeichnung. Andere Anordnungen und Namen sind in Ordnung, solange Kästen, Rauten und Buchstaben dasselbe sagen.</p>'
+      : '') +
+    (task.xml || task.path
+      ? '<h3>Idas Lösung</h3><pre class="catalog">' +
+        esc(task.answer) +
+        '</pre>'
+      : '') +
+    (task.rdm
+      ? '<h3>Tareks Lösung</h3>' +
+        schemaView(task.answer) +
+        '<p class="dim">Die Reihenfolge der Tabellen und Attribute ist egal. Fremdschlüssel dürfen anders heißen, solange der Name der Zieltabelle darin steht.</p>'
+      : '') +
+    (task.mongo || task.influx
+      ? '<h3>Musterlösung</h3><pre class="console">' +
+        esc(task.answer) +
+        '</pre><p class="dim">Gleichwertige Befehle zählen auch. Die Konsole ist eine Simulation im Browser. Prüfe die Befehle gern in ' +
+        (task.mongo ? 'Mongo Playground' : 'einer echten InfluxDB') +
+        '.</p>'
+      : '') +
+    (task.json
+      ? '<h3>Sams Datei</h3>' +
+        jsonView(task.answer) +
+        '<p class="dim">Die Reihenfolge der Schlüssel ist egal. Leerzeichen und Zeilenumbrüche auch.</p>'
+      : '') +
+    (result
+      ? '<details><summary>Geprüftes Ergebnis · ' +
+        result.values.length +
+        ' Zeilen</summary>' +
+        table(result.columns, result.values) +
+        '</details>'
+      : '')
   if (m.practice !== undefined) return logbook.resolve(m, evidence)
   let earned = ''
   if (!replay && m.id !== 85) {
@@ -1107,13 +1448,15 @@ function resolveStep(result) {
   delete state.steps[m.id]
   save()
   refresh()
-  if (first && m.id === 86) return credits()
+  if (first && m.id === PREMIERE) return credits()
   const handed = m
   const summary = () =>
     panel(
       cast[handed.actor] + ' · Übergabe',
       '<span class="tag">' +
-        (gain ? '+' + gain.xp + ' XP · ◆ +' + gain.wp + ' WP' : 'Wiederholt') +
+        (gain
+          ? '+' + gain.xp + ' XP · ' + gem + ' +' + gain.wp + ' WP'
+          : 'Wiederholt') +
         ' · ' +
         state.done[handed.id] +
         '</span><h1>' +
@@ -1151,13 +1494,49 @@ function resolveStep(result) {
     face: face(cast[handed.actor]),
     text: handed.aftermath,
     voice: handed.id + '-aftermath',
-    onEnd: summary,
+    onEnd:
+      first && handed.id === LAST
+        ? () =>
+            chapters[handed.chapter - 1] === ENDING
+              ? finale(gain, evidence)
+              : sequel(handed, gain, evidence)
+        : summary,
   })
+}
+// After the last case that exists so far: what is done and what comes next.
+function sequel(a, gain, evidence) {
+  panel(
+    stations[theme(a.id).site] + ' · Fortsetzung folgt',
+    '<span class="tag">' +
+      (gain ? '+' + gain.xp + ' XP · ' + gem + ' +' + gain.wp + ' WP · ' : '') +
+      'Kapitel ' +
+      a.chapter +
+      ' abgeschlossen · ' +
+      completed() +
+      ' / ' +
+      missions.length +
+      '</span><h1>Fortsetzung folgt</h1>' +
+      handoff(a) +
+      (evidence
+        ? '<details><summary>Letzte Abgabe ansehen</summary>' +
+          evidence +
+          '</details>'
+        : '') +
+      '<p>Du hast „' +
+      esc(chapters[a.chapter - 1]) +
+      '“ gelöst. Die Festivalwoche geht weiter: Das Feedback der Gäste liegt in MongoDB, und im Technikraum zeigt der neue Monitor die Kurven aus Hannes Kühlraum. Im nächsten Kapitel „Eröffnung — die zweite Generalprobe“ kommt alles zusammen: SQL, ERM auf Papier, Normalformen und XML unter Zeitdruck. Danach eröffnet das Festival, und Sam, Mira, Hanne und Tarek stehen in der Schlange. Das Kapitel ist in Arbeit.</p><p>Bis dahin kannst du jeden Fall wiederholen, Nebenmissionen üben und im Lexikon die TP3-Themen nachlesen.</p>' +
+      row(
+        btn('close', 'Weiterspielen', true),
+        btn('journal', 'Fälle wiederholen'),
+        btn('board', 'Themen vor Ort'),
+      ),
+  )
 }
 function handoff(a) {
   const next = missions[a.id]
   return (
     '<div class="handoff"><p>' +
+    clipButton(narrator(book.scenes[a.id - 1].closing)) +
     esc(book.scenes[a.id - 1].closing) +
     '</p>' +
     (next
@@ -1189,6 +1568,7 @@ function storyPage(id) {
       ' · ' +
       esc(a.title) +
       '</h1><p>' +
+      clipButton(narrator(scene.opening)) +
       esc(scene.opening) +
       '</p><blockquote>' +
       speaker(id, 'line') +
@@ -1213,11 +1593,15 @@ function storyPage(id) {
 function credits() {
   panel(
     'Studio 11 · Abspann',
-    '<span class="tag">Schicht abgeschlossen · 86 / 86</span><h1>Die erste Vorstellung</h1><p class="talk">' +
-      speaker(86, 'aftermath') +
-      missions[85].aftermath +
+    '<span class="tag">Premiere · Akt II abgeschlossen · ' +
+      PREMIERE +
+      ' / ' +
+      missions.length +
+      '</span><h1>Die erste Vorstellung</h1><p class="talk">' +
+      speaker(PREMIERE, 'aftermath') +
+      missions[PREMIERE - 1].aftermath +
       '</p>' +
-      handoff(missions[85]) +
+      handoff(missions[PREMIERE - 1]) +
       '<p>' +
       '</p><p><b>Schichtleitung · Elias</b><br>Empfang · Juna　 Produktion · Milo<br>Technik · Nika　 Abrechnung · Ari</p><p>' +
       Object.values(state.done).filter((v) => v === 'Selbstständig').length +
@@ -1233,7 +1617,7 @@ function credits() {
         : state.side.film9 === 2
           ? 'Der Messingschlüssel wartet auf die nächste Schicht.'
           : 'In der Kaffeeküche wartet noch eine Filmrolle.') +
-      '</p>' +
+      '</p><p><b>Akt III · Festivalwoche.</b> Am nächsten Morgen will die halbe Stadt Karten. Ari wartet am Markt mit einer Liste, auf der derselbe Film zwei Preise hat.</p>' +
       row(
         btn('close', 'Im Büro bleiben', true),
         btn('arcade', 'Pausenraum'),
@@ -1241,9 +1625,55 @@ function credits() {
       ),
   )
 }
+// After the second dress rehearsal: the festival opens and Act III ends.
+function finale(gain, evidence = '') {
+  const m = missions[LAST - 1]
+  panel(
+    'Studio 11 · Abspann',
+    '<span class="tag">' +
+      (gain ? '+' + gain.xp + ' XP · ' + gem + ' +' + gain.wp + ' WP · ' : '') +
+      festivalCredits.title +
+      ' · ' +
+      completed() +
+      ' / ' +
+      missions.length +
+      '</span><h1>Die Eröffnung</h1><p class="talk">' +
+      speaker(LAST, 'aftermath') +
+      m.aftermath +
+      '</p>' +
+      handoff(m) +
+      (evidence
+        ? '<details><summary>Letzte Abgabe ansehen</summary>' +
+          evidence +
+          '</details>'
+        : '') +
+      '<p>' +
+      clipButton(narrator(closingText)) +
+      '<b>' +
+      festivalCredits.team[0] +
+      '</b><br>' +
+      festivalCredits.team.slice(1).join('<br>') +
+      '</p><p>' +
+      Object.values(state.done).filter((v) => v === 'Selbstständig').length +
+      ' Ziele selbstständig gelöst · ' +
+      completed() +
+      ' / ' +
+      missions.length +
+      ' Fälle</p><p><b>' +
+      festivalCredits.end +
+      '</b> ' +
+      festivalCredits.note +
+      '</p>' +
+      row(
+        btn('close', 'Im Büro bleiben', true),
+        btn('journal', 'Fälle wiederholen'),
+        btn('board', 'Themen vor Ort'),
+      ),
+  )
+}
 function journal() {
   panel(
-    'Falljournal · ' + completed() + ' / 86',
+    'Falljournal · ' + completed() + ' / ' + missions.length,
     '<h1>Deine Schicht</h1>' +
       (completed()
         ? row(
@@ -1251,7 +1681,10 @@ function journal() {
             btn('page-' + completed(), 'Letzte Seite'),
           )
         : '') +
-      (state.done[86] ? btn('credits', 'Abspann') : '') +
+      (state.done[PREMIERE] ? btn('credits', 'Abspann') : '') +
+      (chapters.at(-1) === ENDING && state.done[LAST]
+        ? btn('finale', 'Abspann Akt III')
+        : '') +
       (state.exam?.results ? btn('exam-report', 'Prüfungsbericht') : '') +
       missions
         .filter((a) => state.done[a.id])
@@ -1284,7 +1717,7 @@ function journal() {
 function reference(n) {
   const a = missions[n - 1]
   panel(
-    'SQL-Lexikon',
+    '<button class="back" data-a="book" aria-label="Zurück zur Übersicht" title="Zurück zur Übersicht">←</button><span class="grow">SQL-Lexikon</span>',
     article(n, book, esc) +
       '<aside class="reading">Fall ' +
       n +
@@ -1295,8 +1728,8 @@ function reference(n) {
       (faded(w, n) ? ' · Auffrischen' : '') +
       '</aside>' +
       row(
-        btn('close', back ? 'Zurück zur Aufgabe' : 'Schließen'),
-        btn('book', 'Alle Artikel'),
+        btn('book', 'Zurück'),
+        btn('close', back ? 'Zur Aufgabe' : 'Schließen'),
         !back && state.done[n]
           ? btn('replay-' + n, 'Wiederholen') +
               btn('topic-' + n, 'Üben · ' + stations[theme(n).site])
@@ -1308,7 +1741,7 @@ function reference(n) {
 }
 function plan() {
   panel(
-    'SQL-Lexikon · ' + completed() + ' von 86 Fällen',
+    'SQL-Lexikon · ' + completed() + ' von ' + missions.length + ' Fällen',
     '<input class="findtopic" id="lookup" type="search" placeholder="Artikel suchen, z. B. WHERE, JOIN, Datum …" aria-label="Artikel suchen">' +
       chapters
         .map(
@@ -1340,7 +1773,9 @@ function plan() {
         )
         .join('') +
       '<p class="dim">◌ markiert verblasste Themen. Eine Nebenmission dazu frischt sie auf und bringt +2 WP.</p>' +
-      '<details><summary>Alle 18 Quellen</summary>' +
+      '<details><summary>Alle ' +
+      book.links.length +
+      ' Quellen</summary>' +
       book.links.map((l) => sourceLink(l, esc)).join('') +
       '</details>' +
       (back ? btn('close', 'Zurück zur Aufgabe', true) : ''),
@@ -1391,8 +1826,9 @@ document.addEventListener('click', (e) => {
       panel(
         'Zeichen auf der Karte',
         `<div class="questkey">
-      <section><i class="mainmark">!</i><div><h2>Hauptmission</h2>Hier geht die Geschichte weiter. Ein neuer Fall bringt bis zu ${mainXP(w, current()?.id || 1)} XP, einen Wissenspunkt ◆ und pro Teil mindestens 50 Münzen.</div></section>
-      <section><i class="sidemark">★</i><div><h2>Nebenmission</h2>Sprich die Figur an oder nutze den Arbeitsplatz. Übungen bringen in der Zeit XP, dazu Münzen und die Chance auf ◆. Fürs nächste Level brauchst du mindestens eine Übung nach dem Hauptfall. Rollenaufträge und SELECT-Training bringen Münzen und Rollenfortschritt. Sie zählen nicht fürs nächste Level.</div></section>
+      <section><i class="mainmark">!</i><div><h2>Hauptmission</h2>Hier geht die Geschichte weiter. Ein neuer Fall bringt bis zu ${mainXP(w, current()?.id || 1)} XP, einen Wissenspunkt ${gem} und pro Teil mindestens 50 Münzen.</div></section>
+      <section><i class="sidemark">★</i><div><h2>Nebenmission</h2>Sprich die Figur an oder nutze den Arbeitsplatz. Übungen bringen in der Zeit XP, dazu Münzen und die Chance auf ${gem}. Fürs nächste Level brauchst du mindestens eine Übung nach dem Hauptfall. Rollenaufträge und SELECT-Training bringen Münzen und Rollenfortschritt. Sie zählen nicht fürs nächste Level.</div></section>
+      <section><i class="postmark">✉</i><div><h2>Botengang</h2>Ein Auftrag über mehrere Orte. Folge dem grünen Brief: Abfrage schreiben, ausdrucken, hinbringen. Was du trägst, liegt in der Tasche unten links. Am Ende gibt es Münzen und einen Wissenspunkt.</div></section>
       <section><i>✧</i><div><h2>Fundbüro</h2>Folge in Studio 11 dem Teppich nach links. An der Theke startest du eine Suche. Finde zwei Spuren und übergib den Gegenstand für einen Sammelstern.</div></section></div>` +
           btn('close', 'Verstanden', true),
       )
@@ -1521,6 +1957,9 @@ document.addEventListener('click', (e) => {
     case 'page':
       storyPage(+n)
       break
+    case 'finale':
+      finale()
+      break
     case 'credits':
       credits()
       break
@@ -1572,6 +2011,9 @@ document.addEventListener('click', (e) => {
       else
         document.documentElement
           .requestFullscreen()
+          // Chromium browsers then hand Esc to the game: a tap closes the
+          // open window, holding Esc leaves fullscreen.
+          .then(() => navigator.keyboard?.lock?.(['Escape']))
           .catch(() => panel('Vollbild', 'Nutze F11 für das Browser-Vollbild.'))
       close()
       break
@@ -1583,6 +2025,7 @@ document.addEventListener('click', (e) => {
         'Stadtplan',
         mapView(
           current() && logbook.canStart() ? theme(current().id).site : -1,
+          errands.view().scene,
         ) + logbook.mapLegend(),
       )
       break
@@ -1601,31 +2044,33 @@ document.addEventListener('click', (e) => {
       break
     case 'menu':
       panel(
-        'Nachtschicht · ' + heroes[w.hero],
-        row(
-          btn('audio', 'Ton & Musik'),
-          btn(
-            'full',
-            document.fullscreenElement ? 'Vollbild verlassen' : 'Vollbild',
-          ),
-        ) +
+        'Einstellungen',
+        '<div id="sound-settings"></div>' +
+          '<h3>Anzeige</h3>' +
+          row(
+            btn(
+              'full',
+              document.fullscreenElement ? 'Vollbild verlassen' : 'Vollbild',
+            ),
+          ) +
           '<h3>Schicht</h3>' +
           row(
             btn('journal', 'Falljournal'),
             btn('book', 'SQL-Lexikon'),
             btn('map', 'Karte'),
-            btn('arcade', 'Pause'),
-            btn('hunt', 'Fundbüro'),
             btn('info', 'Spielhilfe'),
           ),
       )
+      mixer($('#sound-settings'))
       break
     case 'info':
       panel(
         'Studio 11',
-        '<h1>Nachtschicht</h1><p>Du bist neu im Veranstaltungsteam. Sprich mit der Person unter dem Ausrufezeichen, übernimm den Fall und untersuche am PC die Daten. Jeder neue Hauptfall bringt XP, einen Wissenspunkt (◆) und pro Teil 50 Münzen (' +
+        '<h1>Nachtschicht</h1><p>Du bist neu im Veranstaltungsteam. Sprich mit der Person unter dem Ausrufezeichen, übernimm den Fall und untersuche am PC die Daten. Jeder neue Hauptfall bringt XP, einen Wissenspunkt (' +
+          gem +
+          ') und pro Teil 50 Münzen (' +
           coin +
-          '). Für das nächste Level brauchst du etwas mehr XP als für das letzte und mindestens eine Nebenmission nach dem Fall.</p><p><b>Zeit:</b> Jede Aufgabe hat ein Zeitlimit. Mit mindestens 20 % Restzeit gibt es einen Zeitbonus. Über der Zeit löst du trotzdem, bekommst aber keine XP. <b>Energie:</b> Sie sinkt beim Spielen. Zuhause im Bett füllst du sie in fünf Minuten wieder auf.</p><p><b>Skilltree:</b> Die Raute oben rechts öffnet ihn. Unter Orte baust du Standorte aus. Unter Crew schaltest du Rollen frei. Ziehe den Baum mit der Maus und zoome mit dem Mausrad. Die Prozentanzeige zeigt den ganzen Baum. Wissenspunkte sind selten, Münzen gibt es für alles. Hinweise, Handy, Kaffee und mehr Zeit schaltest du dort frei. Verblasste Themen (◌) bringen bei einer Wiederholung +2 WP.</p><p>Bewege dich mit WASD oder den Pfeiltasten. Es gibt keine Schnellreise: Türen führen auf den Kinoplatz und zu den anderen Orten. Mit E benutzt du ein Ziel in Reichweite. Ein Klick auf eine Figur oder ein Objekt geht gezielt dorthin. Ein blauer Stern kennzeichnet Nebenaufträge. Esc schließt Fenster.</p><p>Deine Entwürfe und dein Fortschritt bleiben in diesem Browser gespeichert.</p>' +
+          '). Für das nächste Level brauchst du etwas mehr XP als für das letzte und mindestens eine Nebenmission nach dem Fall.</p><p><b>Zeit:</b> Jede Aufgabe hat ein Zeitlimit. Mit mindestens 20 % Restzeit gibt es einen Zeitbonus. Über der Zeit löst du trotzdem, bekommst aber keine XP. <b>Energie:</b> Sie sinkt beim Spielen. Zuhause im Bett füllst du sie in fünf Minuten wieder auf.</p><p><b>Skilltree:</b> Der Edelstein oben rechts öffnet ihn. Unter Orte baust du Standorte aus. Unter Crew schaltest du Rollen frei. Ziehe den Baum mit der Maus und zoome mit dem Mausrad. Die Prozentanzeige zeigt den ganzen Baum. Wissenspunkte sind selten, Münzen gibt es für alles. Hinweise, Handy, Kaffee und mehr Zeit schaltest du dort frei. Verblasste Themen (◌) bringen bei einer Wiederholung +2 WP.</p><p>Bewege dich mit WASD oder den Pfeiltasten. Es gibt keine Schnellreise: Türen führen auf den Kinoplatz und zu den anderen Orten. Mit E benutzt du ein Ziel in Reichweite. Ein Klick auf eine Figur oder ein Objekt geht gezielt dorthin. Ein blauer Stern kennzeichnet Nebenaufträge. Esc schließt Fenster.</p><p>Deine Entwürfe und dein Fortschritt bleiben in diesem Browser gespeichert.</p><p class="dim"><small>Regen drinnen: <a href="https://opengameart.org/content/rain-and-thunder-loop" target="_blank" rel="noopener noreferrer">Rain and Thunder Loop</a> von DoKashiteru, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC-BY 3.0</a>. Regen draußen: AMB Rain Loop 2 von Kresiek The Furry, CC0.</small></p>' +
           btn('close', 'Weiterspielen', true),
       )
       break

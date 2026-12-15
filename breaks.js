@@ -1,6 +1,7 @@
 // The studio's lost film. One reel per chapter, choices persist across visits.
-import { arcadeNote as sound } from './sound.js'
-const scenes = [
+import { cast } from './campaign.js'
+import { arcadeNote as sound, readLine } from './sound.js'
+export const scenes = [
   [
     'Die Schachtel',
     'Juna',
@@ -107,6 +108,187 @@ const rules = [
   'Finde alle gleichen Bildpaare. Merke dir die Positionen, wenn die Bilder wieder verschwinden.',
   'Merke dir die Folge und spiele sie am Pult nach. Jede Runde wird um einen Ton länger. Fehler starten nur die aktuelle Folge neu.',
   'Rekonstruiere das Motiv. Die Zahlen nennen die Längen der leuchtenden Gruppen einer Zeile oder Spalte. Zwischen Gruppen bleibt mindestens ein Feld dunkel. Ein zweiter Klick setzt eine Markierung.',
+]
+// Arcade cabinet: marquee, CRT screen and a control deck.
+const hues = ['#ffd472', '#6fe3a0', '#ff9a5c', '#b99cff', '#6cc4ff', '#ff7ac8']
+const px = (x, y, w, h, c) =>
+  '<rect x="' +
+  x +
+  '" y="' +
+  y +
+  '" width="' +
+  w +
+  '" height="' +
+  h +
+  '" fill="' +
+  c +
+  '"/>'
+const svg = (body) =>
+  '<svg viewBox="0 0 32 24" shape-rendering="crispEdges" aria-hidden="true">' +
+  body +
+  '</svg>'
+const covers = [
+  // Lichterpult: a desk of lamps, some still burning.
+  svg(
+    px(0, 0, 32, 24, '#1d1838') +
+      px(3, 2, 26, 20, '#2c2550') +
+      [1, 0, 1, 0, 1, 0, 1, 1, 0]
+        .map((on, k) => {
+          const x = 6 + (k % 3) * 8,
+            y = 4 + Math.floor(k / 3) * 6
+          return on
+            ? px(x - 1, y - 1, 7, 6, '#ffd47244') +
+                px(x, y, 5, 4, '#ffd472') +
+                px(x + 1, y + 1, 2, 1, '#fff6d0')
+            : px(x, y, 5, 4, '#4a4270')
+        })
+        .join(''),
+  ),
+  // Kabelsalat: three crossed cables between plugs.
+  svg(
+    px(0, 0, 32, 24, '#16233a') +
+      [
+        ['#f0606f', 'M4 5.5H10V17.5H28'],
+        ['#6fe3a0', 'M4 11.5H7V2.5H20V11.5H28'],
+        ['#6cc4ff', 'M4 17.5H14V8.5H24V5.5H28'],
+      ]
+        .map(
+          ([c, d]) =>
+            '<path d="' +
+            d +
+            '" stroke="' +
+            c +
+            '" stroke-width="2" fill="none"/>',
+        )
+        .join('') +
+      [
+        [1, 4, '#f0606f'],
+        [1, 10, '#6fe3a0'],
+        [1, 16, '#6cc4ff'],
+        [28, 4, '#6cc4ff'],
+        [28, 10, '#6fe3a0'],
+        [28, 16, '#f0606f'],
+      ]
+        .map(
+          ([x, y, c]) => px(x, y, 3, 3, '#0b0818') + px(x + 1, y + 1, 1, 1, c),
+        )
+        .join(''),
+  ),
+  // Requisiten: crates, a target and the stagehand.
+  svg(
+    px(0, 0, 32, 24, '#3a2c3f') +
+      Array.from({ length: 48 }, (_, k) =>
+        (k + Math.floor(k / 8)) % 2
+          ? px((k % 8) * 4, Math.floor(k / 8) * 4, 4, 4, '#45354b')
+          : '',
+      ).join('') +
+      px(0, 0, 32, 3, '#6b4f63') +
+      px(20, 13, 7, 1, '#ffd472') +
+      px(20, 19, 7, 1, '#ffd472') +
+      px(20, 13, 1, 7, '#ffd472') +
+      px(26, 13, 1, 7, '#ffd472') +
+      [
+        [9, 8],
+        [18, 4],
+      ]
+        .map(
+          ([x, y]) =>
+            px(x, y, 7, 7, '#7a4a2a') +
+            px(x + 1, y + 1, 5, 5, '#c98a4e') +
+            px(x + 3, y + 1, 1, 5, '#7a4a2a') +
+            px(x + 1, y + 3, 5, 1, '#7a4a2a'),
+        )
+        .join('') +
+      px(4, 14, 4, 2, '#f0606f') +
+      px(5, 16, 3, 3, '#f2c39a') +
+      px(4, 19, 4, 3, '#6cc4ff'),
+  ),
+  // Filmarchiv: memory cards, one matching pair turned over.
+  svg(
+    px(0, 0, 32, 24, '#1f1a33') +
+      Array.from({ length: 8 }, (_, k) => {
+        const x = 2 + (k % 4) * 8,
+          y = 3 + Math.floor(k / 4) * 10
+        return k === 1 || k === 6
+          ? px(x, y, 5, 8, '#fff1cf') +
+              px(x + 2, y + 2, 1, 4, '#ffb347') +
+              px(x + 1, y + 3, 3, 2, '#ffb347')
+          : px(x, y, 5, 8, '#6a4fb0') +
+              px(x + 1, y + 1, 3, 6, '#8a6fd8') +
+              px(x + 2, y + 3, 1, 2, '#6a4fb0')
+      }).join(''),
+  ),
+  // Tonprobe: four sound pads, one lit.
+  svg(
+    px(0, 0, 32, 24, '#141b33') +
+      [
+        [5, 2, '#f0606f', '#ff9aa4'],
+        [17, 2, '#6fe3a0', '#6fe3a0'],
+        [5, 13, '#6cc4ff', '#6cc4ff'],
+        [17, 13, '#ffd472', '#ffd472'],
+      ]
+        .map(([x, y, c, lit], k) =>
+          k
+            ? px(x, y, 10, 9, c + '88') + px(x + 1, y + 1, 8, 2, c + 'aa')
+            : px(x - 1, y - 1, 12, 11, '#f0606f44') +
+              px(x, y, 10, 9, lit) +
+              px(x + 1, y + 1, 4, 2, '#fff1f2'),
+        )
+        .join('') +
+      px(14, 10, 4, 4, '#141b33'),
+  ),
+  // Leuchtreklame: a lit pixel heart with its clue bars.
+  svg(
+    px(0, 0, 32, 24, '#1a1030') +
+      '01010111111111101110001000'
+        .slice(0, 25)
+        .split('')
+        .map((v, k) =>
+          px(
+            12 + (k % 5) * 4,
+            4 + Math.floor(k / 5) * 4,
+            3,
+            3,
+            v === '1' ? '#ff7ac8' : '#3a2b55',
+          ),
+        )
+        .join('') +
+      [1, 2, 2, 1, 1]
+        .map((n, j) => px(10 - n * 3, 5 + j * 4, n * 2, 1, '#fff1cf'))
+        .join('') +
+      [1, 2, 2, 2, 1]
+        .map((n, i) => px(13 + i * 4, 3 - n, 1, n, '#fff1cf'))
+        .join(''),
+  ),
+]
+const marquee =
+  '<div class="marquee" aria-hidden="true"><span>NACHT·ARCADE</span></div>'
+const cabinet = (hue, head, screen, deck) =>
+  '<div class="cabinet" style="--hue:' +
+  hue +
+  '">' +
+  marquee +
+  '<div class="bezel"><div class="crt"><div class="crt-head">' +
+  head +
+  '</div>' +
+  screen +
+  '</div></div><div class="deck"><span class="stick" aria-hidden="true"></span><div class="keys">' +
+  deck +
+  '</div></div></div>'
+const knob = (action, label, color = '#f0606f') =>
+  '<button class="knob" style="--k:' +
+  color +
+  '" data-a="' +
+  action +
+  '">' +
+  label +
+  '</button>'
+const gifts = [
+  'Plakat am Sofa',
+  'Neue Kappenfarbe',
+  'Goldene Lichterkette',
+  'Foyer-Pflanze',
+  'Filmpreis am PC',
 ]
 const icons = [
   '☀',
@@ -457,63 +639,84 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
     game = null
   }
   const later = (fn, ms) => timers.push(setTimeout(fn, ms))
-  const title = () => titles[kind] + ' · ' + (level + 1)
+  const solved = (n) =>
+    Array.from({ length: 20 }, (_, l) => (s['board' + n + '-' + l] ? 1 : 0))
+  const focusFirst = (sel) =>
+    requestAnimationFrame(() => document.querySelector(sel)?.focus())
   function home() {
     cancel()
     panel(
-      'Pausenraum · Freiwillig',
-      '<h1>Nach dem Abspann</h1><p>Eine alte Filmrolle, ein Familiengeheimnis und zehn Gespräche. Schließe pro Kapitel eine der beiden Stufen eines Spiels ab, um das Gespräch in der Kaffeeküche zu öffnen.</p><h3>' +
-        won() +
-        ' / 120 Spiele　·　' +
-        films() +
-        ' / 10 Filmszenen</h3>' +
-        row(
-          btn('fun-film', 'Kaffeeküche', true),
-          btn('fun-gifts', 'Souvenirs'),
-        ) +
-        titles
-          .map(
-            (t, i) =>
-              '<button class="entry" data-a="fun-list-' +
-              i +
-              '">' +
-              t +
-              '　·　' +
-              Array.from({ length: 20 }, (_, l) =>
-                s['board' + i + '-' + l] ? 1 : 0,
-              ).reduce((a, b) => a + b, 0) +
-              ' / 20</button>',
-          )
-          .join(''),
+      'Spielautomat',
+      cabinet(
+        hues[0],
+        '<b>WÄHLE DEIN SPIEL</b><span>★ ' + won() + ' / 120</span>',
+        '<div class="carts">' +
+          titles
+            .map((t, i) => {
+              const got = solved(i)
+              return (
+                '<button class="cart" style="--hue:' +
+                hues[i] +
+                '" data-a="fun-list-' +
+                i +
+                '"><span class="cover">' +
+                covers[i] +
+                '</span><b>' +
+                t +
+                '</b><span class="lv">LEVEL ' +
+                sum(got) +
+                ' / 20</span><span class="pips">' +
+                got
+                  .map((v) => '<i' + (v ? ' class="on"' : '') + '></i>')
+                  .join('') +
+                '</span></button>'
+              )
+            })
+            .join('') +
+          '</div><p class="blink">▶ DRÜCKE START ◀</p>',
+        knob('fun-film', 'FILMROLLE', '#ffd472'),
+      ),
     )
+    focusFirst('.carts button')
   }
   function list(n) {
     cancel()
     kind = n
+    const got = solved(n)
     panel(
       'Spielautomat',
-      '<h1>' +
-        titles[n] +
-        '</h1><p>' +
-        rules[n] +
-        '</p>' +
-        row(
-          ...Array.from(
-            { length: 20 },
-            (_, l) =>
-              '<button ' +
-              (Math.floor(l / 2) >= chapter() ? 'disabled' : '') +
-              ' data-a="fun-start-' +
-              l +
-              '">' +
-              (s['board' + n + '-' + l] ? '✓ ' : '') +
-              (l + 1) +
-              '</button>',
-          ),
-        ) +
-        '<p>Jedes Kapitel öffnet zwei Stufen. Frühere Spiele bleiben verfügbar.</p>' +
-        btn('fun-home', 'Zurück'),
+      cabinet(
+        hues[n],
+        '<b>' +
+          titles[n].toUpperCase() +
+          '</b><span>LEVEL ' +
+          sum(got) +
+          ' / 20</span>',
+        '<div class="pick"><span class="cover">' +
+          covers[n] +
+          '</span><div class="levels">' +
+          got
+            .map(
+              (v, l) =>
+                '<button ' +
+                (Math.floor(l / 2) >= chapter()
+                  ? 'disabled aria-label="Gesperrt bis zum nächsten Kapitel"'
+                  : '') +
+                (v ? ' class="done"' : '') +
+                ' data-a="fun-start-' +
+                l +
+                '">' +
+                (v ? '★' : '') +
+                (l + 1) +
+                '</button>',
+            )
+            .join('') +
+          '</div></div><p class="blink">WÄHLE EIN LEVEL</p>',
+        knob('fun-home', '◀ SPIELE', '#6cc4ff') +
+          knob('fun-film', 'FILMROLLE', '#ffd472'),
+      ),
     )
+    focusFirst('.levels button:not(:disabled)')
   }
   function paint() {
     const el = document.querySelector('#board')
@@ -556,22 +759,37 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
     level = n
     game = board(kind, n)
     panel(
-      title(),
-      '<p>' +
-        rules[kind] +
-        '</p><b id="status"></b><div id="board"></div>' +
+      'Spielautomat',
+      cabinet(
+        hues[kind],
+        '<b>' +
+          titles[kind].toUpperCase() +
+          '</b><span>LEVEL ' +
+          (level + 1) +
+          '</span>',
+        '<b id="status"></b><div id="board"></div><p class="rule">' +
+          rules[kind] +
+          '</p>',
         (kind === 2
-          ? row(
-              ...['↑', '→', '↓', '←', 'Zurück'].map((v, i) =>
-                btn('fun-move-' + i, v),
-              ),
-            )
+          ? '<span class="dpad">' +
+            ['↑', '→', '↓', '←', '↶']
+              .map(
+                (v, i) =>
+                  '<button data-a="fun-move-' +
+                  i +
+                  '" aria-label="' +
+                  ['Hoch', 'Rechts', 'Runter', 'Links', 'Zug zurück'][i] +
+                  '">' +
+                  v +
+                  '</button>',
+              )
+              .join('') +
+            '</span>'
           : '') +
-        row(
-          btn('fun-list-' + kind, 'Stufen'),
-          btn('fun-start-' + level, 'Neu starten'),
-          kind === 4 ? btn('fun-listen', 'Anhören', true) : '',
-        ),
+          knob('fun-list-' + kind, '◀ LEVEL', '#6cc4ff') +
+          knob('fun-start-' + level, 'NEU', '#f0606f') +
+          (kind === 4 ? knob('fun-listen', 'ANHÖREN', '#6fe3a0') : ''),
+      ),
     )
     paint()
     if (kind === 4) listen()
@@ -583,22 +801,40 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
     if (game.solved()) {
       const key = 'board' + kind + '-' + level
       const fresh = !s[key]
+      const film = Math.floor(level / 2),
+        unlocked = !open(film)
       s[key] = true
       save()
       refresh()
       cancel()
       panel(
-        title(),
-        '<h1>Geschafft!</h1><p>' +
-          (fresh ? 'Ein neuer Stern im Pausenraum. ' : '') +
-          'Du hast ' +
-          won() +
-          ' Stufen gelöst.</p>' +
-          row(
-            btn('fun-scene-' + Math.floor(level / 2), 'Zum Film', true),
-            btn('fun-list-' + kind, 'Andere Stufe'),
-            btn('fun-home', 'Pausenraum'),
-          ),
+        'Spielautomat',
+        cabinet(
+          hues[kind],
+          '<b>' +
+            titles[kind].toUpperCase() +
+            '</b><span>★ ' +
+            won() +
+            ' / 120</span>',
+          '<div class="win"><h1>LEVEL ' +
+            (level + 1) +
+            ' GESCHAFFT!</h1><p>' +
+            (fresh
+              ? 'Ein neuer Stern im Pausenraum.'
+              : 'Schon wieder gelöst. Stark!') +
+            '</p>' +
+            (unlocked
+              ? '<p class="prize">🎬 Neue Filmszene ' +
+                (film + 1) +
+                ': ' +
+                scenes[film][0] +
+                '</p>'
+              : '') +
+            '</div>',
+          knob('fun-scene-' + film, 'ZUM FILM', '#ffd472') +
+            knob('fun-list-' + kind, '◀ LEVEL', '#6cc4ff') +
+            knob('fun-home', 'SPIELE', '#6fe3a0'),
+        ),
       )
     } else if (kind === 3) {
       if (document.querySelectorAll('#board .on').length === 2) {
@@ -623,20 +859,24 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
       (_, k) =>
         s['board' + k + '-' + i * 2] || s['board' + k + '-' + (i * 2 + 1)],
     )
-  function scene(i) {
+  function scene(i, gift = '') {
     const [title, name, line, a, b, end1, end2] = scenes[i]
     const chosen = s['film' + i]
     panel(
       name + ' · Szene ' + (i + 1),
-      '<h1>' +
+      (gift ? '<p class="prize">Neu in Studio 11: ' + gift + '</p>' : '') +
+        '<h1>' +
         title +
         '</h1><p class="talk">' +
+        readLine(line, cast.indexOf(name)) +
         line +
         '</p>' +
         (chosen
           ? '<b>' +
+            readLine(chosen === 1 ? a : b) +
             (chosen === 1 ? a : b) +
             '</b><p>' +
+            readLine(chosen === 1 ? end1 : end2) +
             (chosen === 1 ? end1 : end2) +
             '</p>'
           : row(
@@ -680,22 +920,18 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
       )
     if (cmd === 'scene' && open(n)) scene(n)
     if (cmd === 'pick' && open(n)) {
+      const before = films()
       s['film' + n] = +choice
       save()
       refresh()
-      scene(n)
+      const after = films()
+      scene(n, after > before && after % 2 ? gifts[(after - 1) / 2] || '' : '')
     }
     if (cmd === 'gifts')
       panel(
         'Vitrine',
         '<h1>Erinnerungen</h1>' +
-          [
-            'Plakat am Sofa',
-            'Neue Kappenfarbe',
-            'Goldene Lichterkette',
-            'Foyer-Pflanze',
-            'Filmpreis am PC',
-          ]
+          gifts
             .map(
               (g, i) =>
                 '<p>' +
@@ -728,7 +964,28 @@ export function breakRoom({ state, save, panel, btn, row, chapter, refresh }) {
   document.addEventListener('click', (e) => {
     if (e.target.dataset.square !== undefined && kind !== 2)
       move(+e.target.dataset.square)
-    if (e.target.dataset.a?.startsWith('fun-')) handle(e.target.dataset.a)
+    const a = e.target.closest?.('[data-a]')?.dataset.a
+    if (a?.startsWith('fun-')) handle(a)
+  })
+  // Arrow keys move the selection over cartridges and level tiles.
+  document.addEventListener('keydown', (e) => {
+    const grid = document.querySelector('.cabinet :is(.carts, .levels)')
+    const step = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+    }[e.key]
+    if (!grid || !step || e.target.closest?.('.mixer')) return
+    const items = [...grid.querySelectorAll('button:not(:disabled)')]
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length
+    const all = [...grid.querySelectorAll('button')]
+    const at = Math.max(0, all.indexOf(document.activeElement))
+    let next = at + (step === 'up' ? -cols : step === 'down' ? cols : step)
+    next = Math.max(0, Math.min(all.length - 1, next))
+    const target = all[next]
+    e.preventDefault()
+    ;(items.includes(target) ? target : items[items.length - 1])?.focus()
   })
   return { home, cancel, films, won, coffee: () => handle('fun-film') }
 }

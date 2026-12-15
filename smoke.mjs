@@ -7,6 +7,7 @@ import { missions } from './campaign.js'
 import assert from 'node:assert/strict'
 mkdirSync('.test', { recursive: true })
 const browser = await chromium.launch({
+  args: ['--mute-audio'],
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
 })
 try {
@@ -38,9 +39,11 @@ try {
   await click('submit')
   await page.waitForSelector('.error')
   const xp = async () =>
-    (await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('nachtschicht-1')),
-    )).world.totalXP
+    (
+      await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('nachtschicht-1')),
+      )
+    ).world.totalXP
   let before = 0
   for (let i of [1, 2, 3, 1]) {
     const m = missions[i - 1]

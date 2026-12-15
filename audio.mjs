@@ -2,11 +2,11 @@ import { chromium, firefox } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { arrive, skipTalk } from './path-test.mjs'
+import { arrive, skipTalk, press } from './path-test.mjs'
 mkdirSync('.test', { recursive: true })
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({
   viewport: { width: 1366, height: 768 },
   reducedMotion: 'no-preference',
@@ -56,10 +56,11 @@ try {
   })
   await p.goto(pathToFileURL('dist/index.html').href)
   await click('menu')
-  await click('audio')
   await p.waitForFunction(() => window.rms?.() > 0.0001)
   await p.screenshot({ path: '.test/mixer.png' })
-  await p.click('#solo')
+  // Rain only: music and effects down in the settings.
+  await slider('music', 0)
+  await slider('effects', 0)
   await p.waitForFunction(() =>
     window.samples.some((s) => s.duration > 140 && s.offset === 4),
   )
@@ -70,9 +71,13 @@ try {
   // Walk out of the studio door; there is no fast travel.
   {
     const b = await p.locator('canvas').boundingBox()
-    await p.mouse.click(b.x + (248 * b.width) / 480, b.y + (236 * b.height) / 288)
+    await p.mouse.click(
+      b.x + (248 * b.width) / 480,
+      b.y + (236 * b.height) / 288,
+    )
     await p.waitForFunction(
-      () => JSON.parse(localStorage.getItem('nachtschicht-1')).world.scene === 1,
+      () =>
+        JSON.parse(localStorage.getItem('nachtschicht-1')).world.scene === 1,
       null,
       { timeout: 15000 },
     )
@@ -93,20 +98,22 @@ try {
   assert.notEqual(before, await sky())
   await p.screenshot({ path: '.test/rain.png' })
   await click('menu')
-  await click('audio')
   await p.click('#mute')
   await wait(600)
   assert.ok((await level()) < 0.00001)
   await p.reload()
   await click('menu')
-  await click('audio')
   assert.equal(await p.inputValue('[name=music]'), '0')
-  assert.match(await p.innerText('#mute'), /einschalten/)
+  assert.match(await p.getAttribute('#mute', 'aria-label'), /einschalten/)
+  assert.equal(await p.getAttribute('#mute', 'aria-pressed'), 'true')
   await slider('rain', 0)
   await slider('music', 40)
   await p.click('#mute')
   await p.waitForFunction(() => window.rms?.() > 0.001)
   const music = await level()
+  // Music styles live in the workbench sound window, not in the settings.
+  await p.keyboard.press('Escape')
+  await press(p, 'audio')
   await p.click('[data-style=beats]')
   await wait(1400)
   assert.ok((await level()) > 0.0001)
@@ -114,8 +121,7 @@ try {
     await p.evaluate(() => window.samples.some((s) => s.duration === 0.5)),
   )
   await p.reload()
-  await click('menu')
-  await click('audio')
+  await press(p, 'audio')
   assert.equal(
     await p.getAttribute('[data-style=beats]', 'aria-pressed'),
     'true',
@@ -140,7 +146,6 @@ try {
   await slider('music', 0)
   await slider('effects', 50)
   await p.keyboard.press('Escape')
-  await click('close')
   await wait(2450)
   assert.ok((await level()) < 0.00001)
   await p.evaluate(() => (window.samples = []))

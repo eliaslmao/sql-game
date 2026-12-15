@@ -3,8 +3,8 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { skipTalk } from './path-test.mjs'
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 try {
   for (const path of process.argv.slice(2).filter((s) => !s.startsWith('--'))) {
     const page = await browser.newPage({
@@ -16,6 +16,18 @@ try {
     await page
       .waitForFunction(
         () => document.querySelector('#quest button') !== null,
+        null,
+        { timeout: 2500 },
+      )
+      .catch(() => {})
+    // The first frame can land a moment after the mission button appears.
+    await page
+      .waitForFunction(
+        () =>
+          document
+            .querySelector('canvas')
+            ?.getContext('2d')
+            .getImageData(210, 160, 1, 1).data[3] > 0,
         null,
         { timeout: 2500 },
       )

@@ -1,19 +1,22 @@
-import { openTopic, skipTalk } from './path-test.mjs'
+import { openTopic, skipTalk, press, answer } from './path-test.mjs'
 import { chromium, firefox } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
 import { missions } from './campaign.js'
+import { PREMIERE, LAST, ENDING, chapters } from './story.js'
 
 import { board } from './breaks.js'
 import assert from 'node:assert/strict'
 mkdirSync('.test', { recursive: true })
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
   : await chromium.launch({
+      args: ['--mute-audio'],
       executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     })
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
-page.setDefaultTimeout(7500)
+// Firefox can pause during a click after many reloads in a full campaign.
+page.setDefaultTimeout(process.argv.includes('--firefox') ? 30000 : 7500)
 const errors = []
 page.on('pageerror', (err) => errors.push(err.message))
 const click = async (a) => {
@@ -28,8 +31,7 @@ const saved = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem('nachtschicht-1')))
 try {
   await page.goto(pathToFileURL('shell.html').href)
-  await click('menu')
-  await click('arcade')
+  await press(page, 'arcade')
   await click('fun-list-0')
   await click('fun-start-0')
   await snap('lights')
@@ -42,7 +44,9 @@ try {
   for (const m of missions) {
     console.log(m.id, m.title)
     await openTopic(page, m.id)
-    await click('next')
+    // A long campaign can stall during the transition into the dialogue.
+    await skipTalk(page)
+    await page.locator('#quest [data-a=next]').click({ timeout: 30000 })
     assert.equal(await page.innerText('#talk .who b'), 'Kapitel ' + m.chapter)
     await click('accept')
     if (m.id === 85) {
@@ -66,30 +70,135 @@ try {
     } else {
       for (const [j, t] of m.steps.entries()) {
         if (j) await click('continue')
+        if (t.rehearsal) {
+          for (const action of ['help', 'ref', 'teacher'])
+            assert.equal(
+              await page.locator('[data-a="' + action + '"]:visible').count(),
+              0,
+            )
+          if (t.dtd) assert.ok((await page.innerText('dialog')).includes(t.dtd))
+        }
         if (t.trace) {
           for (let k = 1; k < t.trace.length; k++) await click('sim-' + k)
           if (j === 6) await snap('terminals')
         }
-        if (t.choices) await page.selectOption('#sql', t.answer)
-        else await page.fill('#sql', t.answer)
+        if (m.id === 98 && j === 0) {
+          // A wrong letter names the first line to check, the draft stays.
+          await answer(page, t, (f) =>
+            f === t.form[0] ? f.options.find((o) => o !== f.answer) : f.answer,
+          )
+          await click('submit')
+          await page.waitForSelector('#result .error')
+          assert.match(await page.innerText('#result'), /Beginne bei „/)
+          await snap('erm')
+          assert.match((await saved()).draft['98-0'], /neben Gast: m/)
+        }
+        if (m.id === 128 && j === 0) {
+          await page.fill('#sql', '//film[dauer > 120')
+          await click('submit')
+          await page.waitForSelector('#result .error')
+          assert.match(await page.innerText('#result'), /Schreibweise.*fehlt/)
+          const wrong = '//film[dauer >= 120]/titel/text()'
+          await page.fill('#sql', wrong)
+          await click('submit')
+          await page.waitForSelector(
+            '#result .error:has-text("Noch nicht gelöst")',
+          )
+          assert.equal((await saved()).draft['128-0'], wrong)
+          await page.fill('#sql', '/katalog/film[120 < dauer]/titel/text()')
+          await click('run')
+          await page.waitForSelector('#result .ok')
+          assert.match(await page.innerText('#result'), /Salz & Meer/)
+          await snap('xpath')
+        } else if (m.id === 130 && j === 1) {
+          await page.fill(
+            '#sql',
+            'for $r in /plan/saal[termin] order by count($r/termin) descending return ($r/@name,count($r/termin))',
+          )
+          await click('run')
+          await page.waitForSelector('#result .ok')
+          assert.match(await page.innerText('#result'), /Aula[\s\S]*Deck/)
+          await snap('xquery')
+        } else if (m.id === 114 && j === 0) {
+          assert.equal(await page.inputValue('#sql'), t.start)
+          await click('submit')
+          await page.waitForSelector('#result .error')
+          assert.match(await page.innerText('#result'), /Anführungszeichen/)
+          assert.equal(await page.inputValue('#sql'), t.start)
+          await page.fill(
+            '#sql',
+            t.answer.replace('&amp;', '&#38;').replaceAll('"', "'"),
+          )
+          await click('run')
+          await page.waitForSelector('#result .ok')
+          assert.match(await page.innerText('#result'), /Licht & Schatten/)
+          await snap('katalog-xml')
+        } else if (m.id === 116 && j === 0) {
+          await page.fill('#sql', t.answer.replace('film+', 'film*'))
+          await click('submit')
+          await page.waitForSelector('#result .error')
+          assert.match(await page.innerText('#result'), /leere Folge/)
+          await snap('katalog-dtd')
+          await page.fill('#sql', t.answer.split('\n').reverse().join('\n'))
+        } else await answer(page, t)
+        if (t.paper) assert.match(await page.innerText('#timer'), /\d+:\d\d/)
         await click('submit')
-        if (m.id === 84) await click('compare')
+        if (t.after) {
+          await page.waitForSelector('dialog .erm')
+          if (m.id === 104) await snap('paper')
+        }
+        if (t.recall) await click('compare')
         await page.waitForSelector('#sql', { state: 'detached' })
       }
     }
     await skipTalk(page)
     if (m.id !== 85) assert.ok((await page.innerText('.handoff p')).length > 30)
-    if (m.id === 86) await snap('end')
+    if (m.id === PREMIERE) await snap('premiere')
+    if (m.id === LAST) {
+      assert.match(
+        await page.innerText('dialog'),
+        chapters.at(-1) === ENDING
+          ? /Akt III abgeschlossen/
+          : /Fortsetzung folgt/,
+      )
+      if (m.id === 121) {
+        assert.match(await page.innerText('dialog'), /Sams App/)
+        assert.match(
+          await page.innerText('dialog'),
+          /Markt · Fortsetzung folgt/,
+        )
+        await page
+          .locator('dialog summary', { hasText: 'Letzte Abgabe ansehen' })
+          .click()
+        assert.match(await page.innerText('dialog'), /Idas Lösung/)
+      }
+      if (chapters.at(-1) === ENDING) {
+        await page
+          .locator('dialog summary', { hasText: 'Letzte Abgabe ansehen' })
+          .click()
+        assert.match(await page.innerText('dialog'), /Idas Lösung/)
+      }
+      await snap('end')
+    }
     await click('close')
     assert.equal(Object.keys((await saved()).done).length, m.id)
   }
   await page.reload()
   await page.waitForSelector('#quest [data-a="board"]')
-  assert.equal(Object.keys((await saved()).done).length, 86)
+  assert.equal(Object.keys((await saved()).done).length, missions.length)
+  if (chapters.at(-1) === ENDING) {
+    assert.match(await page.innerText('#quest'), /Akt III abgeschlossen/)
+    const xp = (await saved()).world.totalXP
+    await press(page, 'journal')
+    await click('finale')
+    assert.match(await page.innerText('dialog'), /Akt III abgeschlossen/)
+    await click('close')
+    assert.equal((await saved()).world.totalXP, xp)
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await snap('mobile')
   assert.deepEqual(errors, [])
-  console.log('86/86 browser ok')
+  console.log(missions.length + '/' + missions.length + ' browser ok')
 } catch (e) {
   console.error(errors, await page.locator('dialog').innerText())
   await snap('error')

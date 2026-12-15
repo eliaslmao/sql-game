@@ -53,10 +53,11 @@ test('Zwei Terminals · jede Vorhersage entspricht dem ausgeführten Modell', ()
   for (const t of missions[82].steps) assert.equal(t.answer, t.trace.at(-1)[2])
   assert.equal(simulate('A1+ AC B1?').at(-1)[2], '110')
 })
-test('Kampagne · 86 Lernziele, 149 Schritte, ein erklärtes Beispiel pro Schritt', () => {
-  assert.equal(missions.length, 86)
+test('Kampagne · 153 Lernziele, 338 Schritte, ein erklärtes Beispiel pro Schritt', () => {
+  assert.equal(missions.length, 153)
   const steps = missions.flatMap((m) => m.steps)
-  assert.equal(steps.length, 149)
+  // 149 steps for SQL (cases 1–86), 32 for chapter XI, 27 for chapter XII, 20 for XIII, 18 for XIV, 14 for XV, 28 for XVI, 16 for XVII, 27 for XVIII and 7 for XIX.
+  assert.equal(steps.length, 338)
   for (const t of steps)
     assert.ok(t.prompt && t.answer && t.lesson && t.hint && t.example)
 })

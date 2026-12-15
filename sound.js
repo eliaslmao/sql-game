@@ -1,3 +1,4 @@
+import { voiceTiming } from './voice-timing.js'
 // A single offline context mixes the field recording, score and arcade piano.
 const defaults = {
   music: 22,
@@ -6,6 +7,7 @@ const defaults = {
   effects: 44,
   muted: false,
   style: 'calm',
+  autoread: true,
 }
 const prefs = { ...defaults }
 const key = 'nachtschicht-audio-1'
@@ -16,6 +18,7 @@ try {
       prefs[name] = Math.min(100, Math.max(0, saved[name]))
   }
   prefs.muted = saved?.muted === true
+  if (saved?.autoread === false) prefs.autoread = false
   if (saved?.style === 'beats') prefs.style = 'beats'
 } catch {
   /* A private session can still use the mixer. */
@@ -27,6 +30,9 @@ let ctx,
   rain,
   effects,
   weatherFilter,
+  outdoorBed,
+  indoorBed,
+  indoorReady = false,
   footNoise,
   scene = 0,
   studying = false
@@ -56,14 +62,26 @@ function mix() {
       (narration ? 0.3 : studying ? 0.78 : 1),
     0.18,
   )
-  fade(weatherFilter.frequency, [1550, 7400, 2200, 1150, 2800][scene], 0.22)
+  // Indoors the thunder loop plays (already heard through walls), outdoors
+  // the open field recording. The filter only shades each room.
+  const inside = scene !== 1 && indoorReady
+  fade(outdoorBed.gain, inside ? 0 : 1, 0.5)
+  fade(indoorBed.gain, inside ? 0.8 : 0, 0.5)
+  fade(
+    weatherFilter.frequency,
+    (inside ? [4200, 7400, 5000, 3000, 6000] : [1550, 7400, 2200, 1150, 2800])[
+      scene
+    ],
+    0.22,
+  )
 }
 
-// Blend the end of the field recording into its opening at equal power.
-async function loadRain() {
-  const bytes = Uint8Array.from(atob(window.rainAudio), (c) => c.charCodeAt(0))
+// Blend the end of a recording into its opening at equal power, so it can
+// loop from `seconds` on without a seam.
+async function loadRain(data = window.rainAudio, seconds = 4) {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const bed = await ctx.decodeAudioData(bytes.buffer)
-  const overlap = bed.sampleRate * 4
+  const overlap = Math.round(bed.sampleRate * seconds)
   for (let ch = 0; ch < bed.numberOfChannels; ch++) {
     const data = bed.getChannelData(ch)
     for (let i = 0; i < overlap; i++) {
@@ -110,6 +128,8 @@ async function makeRain() {
   weatherFilter.Q.value = -4
   weatherFilter.frequency.value = 1500
   weatherFilter.connect(rain)
+  outdoorBed = gain(weatherFilter, 1)
+  indoorBed = gain(weatherFilter, 0)
   const source = ctx.createBufferSource()
   try {
     source.buffer = await loadRain()
@@ -118,10 +138,23 @@ async function makeRain() {
     source.buffer = syntheticRain()
   }
   source.loop = true
-  const intro = gain(weatherFilter)
+  const intro = gain(outdoorBed)
   source.connect(intro)
   source.start(0, source.loopStart)
   fade(intro.gain, 1, 0.14)
+  // Rain and Thunder Loop (DoKashiteru, CC-BY 3.0) for rooms indoors.
+  try {
+    const inside = ctx.createBufferSource()
+    inside.buffer = await loadRain(window.rainIndoor, 1.5)
+    inside.loopStart = 1.5
+    inside.loop = true
+    inside.connect(indoorBed)
+    inside.start(0, 1.5)
+    indoorReady = true
+    mix()
+  } catch {
+    /* Without it, the field recording plays everywhere. */
+  }
 }
 
 function envelope(to, at, level, attack, duration) {
@@ -360,15 +393,19 @@ export function cue(event) {
     pass: [392, 494, 587],
     coin: [587, 784],
     retry: [294, 247],
+    // A printer rattling, then a pick-up for things put in the bag.
+    print: [196, 220, 196, 220, 196, 220, 262],
+    item: [523, 659, 784],
   }[event]
+  const short = event === 'tap' || event === 'print'
   notes.forEach((freq, i) =>
     tone(
       effects,
       freq,
-      ctx.currentTime + i * 0.095,
-      event === 'tap' ? 0.046 : 0.072,
+      ctx.currentTime + i * (event === 'print' ? 0.07 : 0.095),
+      short ? 0.046 : 0.072,
       0.008,
-      event === 'tap' ? 0.08 : 0.42,
+      short ? 0.08 : 0.42,
     ),
   )
 }
@@ -420,9 +457,21 @@ export function stepSound(foot = 1) {
   )
 }
 
-export function mixer() {
-  const ui = document.createElement('dialog')
-  ui.className = 'mixer'
+// Without a host the mixer opens as its own window; the settings embed it.
+// Whether a quest reads its backstory aloud when it opens.
+export const autoRead = () => prefs.autoread && !prefs.muted && prefs.voice > 0
+const speakerIcon = (muted) =>
+  '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M1 5h3l4-3h1v12H8l-4-3H1z"/>' +
+  (muted
+    ? '<path fill="currentColor" d="M10 5h2v1h1v1h-1v2h1v1h-1v1h-2v-1h1V9h-1V7h1V6h-1zM13 5h2v1h-2zm0 5h2v1h-2z"/>'
+    : '<path fill="currentColor" d="M11 6h1v4h-1zM13 4h1v1h1v6h-1v1h-1v-1h1V5h-1z"/>') +
+  '</svg>'
+// Volume sliders, a speaker that mutes everything and a reset. In the
+// settings (host given) it is rendered inline; otherwise as its own window.
+export function mixer(host) {
+  const ui = host || document.createElement('dialog')
+  ui.classList.add('mixer')
+  if (host) ui.classList.add('inline')
   ui.setAttribute('aria-label', 'Ton einstellen')
   const labels = {
     music: 'Musik',
@@ -430,9 +479,13 @@ export function mixer() {
     rain: 'Regen',
     effects: 'Schritte & Effekte',
   }
+  const head = '<button id="mute" class="mute" type="button"></button>'
   ui.innerHTML =
-    '<div class="bar">Ton & Atmosphäre<button aria-label="Tonfenster schließen">×</button></div><div class="pad"><p>Im Gebäude klingt der Regen gedämpft. Beim Lernen wird die Musik leiser.</p>' +
-    '<div class="styles" role="group" aria-label="Spielmusik"><button data-style="calm">Ruhig · 64 BPM</button><button data-style="beats">Lo-Fi · 76–84 BPM</button></div>' +
+    (host
+      ? '<h3 class="mixhead">Ton & Musik' + head + '</h3><div>'
+      : '<div class="bar">Ton & Atmosphäre<button aria-label="Tonfenster schließen">×</button></div><div class="pad"><p class="mixhead">Im Gebäude klingt der Regen gedämpft. Beim Lernen wird die Musik leiser.' +
+        head +
+        '</p><div class="styles" role="group" aria-label="Spielmusik"><button data-style="calm">Ruhig · 64 BPM</button><button data-style="beats">Lo-Fi · 76–84 BPM</button></div>') +
     Object.entries(labels)
       .map(
         ([id, label]) =>
@@ -447,19 +500,32 @@ export function mixer() {
           ' %</output></label>',
       )
       .join('') +
-    '<div class="row"><button id="mute"></button><button id="solo">Nur Regen</button><button id="default">Standard</button></div><small role="status"></small>' +
-    '<details><summary>Spotify separat öffnen</summary><p>Beim Öffnen wird nur die Spielmusik auf 0 gesetzt. Starte die Playlist in Spotify. Für die Spielmusik wähle oben wieder einen Stil.</p><a href="https://open.spotify.com/playlist/37i9dQZF1DX2PQDq3PdrHQ?utm_source=openai&amp;utm_medium=chatgpt&amp;go=1&amp;nap_web=1&amp;request_id=59b3a2e6-1f5a-42fa-ab34-9b1e1707567d" target="_blank" rel="noopener noreferrer">lofi sleep ↗</a> · <a href="https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=openai&amp;utm_medium=chatgpt&amp;go=1&amp;nap_web=1&amp;request_id=3bf57d0e-17ec-4a68-b4b5-1171733b8165" target="_blank" rel="noopener noreferrer">lofi beats ↗</a></details></div>'
-  document.body.append(ui)
+    '<label class="toggle"><input type="checkbox" id="autoread"><span>Vorgeschichte bei Quests automatisch vorlesen</span></label>' +
+    '<div class="row"><button id="default">Zurücksetzen</button></div><small role="status"></small>' +
+    (host
+      ? '</div>'
+      : '<details><summary>Spotify separat öffnen</summary><p>Beim Öffnen wird nur die Spielmusik auf 0 gesetzt. Starte die Playlist in Spotify. Für die Spielmusik wähle oben wieder einen Stil.</p><a href="https://open.spotify.com/playlist/37i9dQZF1DX2PQDq3PdrHQ?utm_source=openai&amp;utm_medium=chatgpt&amp;go=1&amp;nap_web=1&amp;request_id=59b3a2e6-1f5a-42fa-ab34-9b1e1707567d" target="_blank" rel="noopener noreferrer">lofi sleep ↗</a> · <a href="https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=openai&amp;utm_medium=chatgpt&amp;go=1&amp;nap_web=1&amp;request_id=3bf57d0e-17ec-4a68-b4b5-1171733b8165" target="_blank" rel="noopener noreferrer">lofi beats ↗</a></details></div>')
+  if (!host) document.body.append(ui)
   const mute = ui.querySelector('#mute')
+  const auto = ui.querySelector('#autoread')
   function display() {
     for (const btn of ui.querySelectorAll('[data-style]'))
       btn.setAttribute(
         'aria-pressed',
         String(btn.dataset.style === prefs.style && prefs.music > 0),
       )
-    mute.textContent = prefs.muted ? 'Ton einschalten' : 'Stummschalten'
-    for (const input of ui.querySelectorAll('input')) {
+    mute.innerHTML = speakerIcon(prefs.muted)
+    mute.setAttribute('aria-pressed', String(prefs.muted))
+    mute.setAttribute(
+      'aria-label',
+      prefs.muted ? 'Ton einschalten' : 'Stummschalten',
+    )
+    mute.title = prefs.muted ? 'Ton einschalten' : 'Stummschalten'
+    ui.classList.toggle('muted', prefs.muted)
+    auto.checked = prefs.autoread
+    for (const input of ui.querySelectorAll('input[type=range]')) {
       input.value = prefs[input.name]
+      input.style.setProperty('--v', input.value + '%')
       input.nextElementSibling.textContent = input.value + ' %'
     }
   }
@@ -486,34 +552,53 @@ export function mixer() {
       })
   for (const a of ui.querySelectorAll('a'))
     a.onclick = () => change({ music: 0 })
-  ui.oninput = (e) => change({ [e.target.name]: +e.target.value })
+  ui.oninput = (e) => {
+    if (e.target.type === 'range') change({ [e.target.name]: +e.target.value })
+  }
   ui.onchange = (e) => {
     if (e.target.name === 'effects') cue('pass')
+    if (e.target === auto) change({ autoread: auto.checked })
   }
   mute.onclick = () => change({ muted: !prefs.muted })
-  ui.querySelector('#solo').onclick = () =>
-    change({ muted: false, rain: prefs.rain || 38, effects: 0, music: 0 })
-  ui.querySelector('#default').onclick = () => change(defaults)
+  ui.querySelector('#default').onclick = () =>
+    change({ ...defaults, style: prefs.style })
+  display()
+  if (host) return
   ui.querySelector('.bar button').onclick = () => ui.close()
   ui.onclose = () => ui.remove()
-  display()
   ui.showModal()
 }
 let narration = null
+// Only prerecorded dialogue found at build time gets a play button.
+export function recording(who, line) {
+  return globalThis.book?.voices?.[who + '|' + line]
+}
+export function readLine(line, who = 4) {
+  return clipButton(recording(who, line))
+}
+// Hide the button when no measured recording is available.
+export const recorded = (clip) => (voiceTiming[clip] ? clip : null)
 export function speaker(id, part = 'line') {
+  return clipButton(recorded(id + '-' + part))
+}
+export function clipButton(clip) {
+  if (!clip) return ''
   return (
     '<button class="speaker" type="button" aria-label="Vorlesen" title="Vorlesen" data-voice="' +
-    id +
-    '-' +
-    part +
+    clip +
     '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><small class="voiceStatus" role="status"></small>'
   )
 }
+// Clips that played to the end, so a story heard a moment ago in the
+// dialogue box is not read again automatically.
+const heard = new Map()
+const recent = (clip) => Date.now() - (heard.get(clip) || 0) < 10 * 60e3
 export function stopVoice() {
   if (!narration) return
-  const { audio, button } = narration
+  const { audio, button, lines } = narration
   narration = null
   audio.pause()
+  for (const line of lines || []) line.classList.remove('speaking')
   if (button) {
     button.setAttribute('aria-label', 'Vorlesen')
     button.title = 'Vorlesen'
@@ -527,6 +612,7 @@ export function voiceClip(name) {
   if (prefs.muted || !prefs.voice) return null
   const audio = new Audio('./voices/' + name + '.mp3')
   audio.preload = 'auto'
+  audio.addEventListener('ended', () => heard.set(name, Date.now()))
   narration = { audio, button: null }
   mix()
   return {
@@ -536,6 +622,47 @@ export function voiceClip(name) {
       else audio.pause()
     },
   }
+}
+// Plays a button's clips one after another. In a block marked data-parts,
+// the line being read (data-part, same order) is highlighted.
+function playClips(button, status) {
+  const clips = button.dataset.voice.split(' ')
+  const lines = [
+    ...(button.closest('[data-parts]')?.querySelectorAll('[data-part]') || []),
+  ]
+  let i = 0
+  button.setAttribute('aria-label', 'Vorlesen stoppen')
+  button.title = 'Vorlesen stoppen'
+  button.classList.add('playing')
+  const next = () => {
+    lines.forEach((line, j) => line.classList.toggle('speaking', j === i))
+    const audio = new Audio('./voices/' + clips[i] + '.mp3')
+    narration = { button, audio, lines }
+    mix()
+    audio.onended = () => {
+      if (narration?.audio !== audio) return
+      heard.set(clips[i], Date.now())
+      if (++i < clips.length) next()
+      else stopVoice()
+    }
+    audio.play().catch(() => {
+      if (narration?.audio !== audio) return
+      // A missing part is skipped; the rest of the story still plays.
+      if (++i < clips.length) return next()
+      stopVoice()
+      if (status)
+        status.textContent =
+          'Aufnahme nicht verfügbar. Prüfe den Ordner dist/voices.'
+    })
+  }
+  next()
+}
+// Reads a quest's backstory when it opens, if the setting is on and the
+// same recordings did not just play in full.
+export function autoPlay(button) {
+  if (!button || !autoRead() || narration) return
+  if (button.dataset.voice.split(' ').every(recent)) return
+  playClips(button, button.nextElementSibling)
 }
 if (typeof document !== 'undefined')
   document.addEventListener('click', (e) => {
@@ -550,19 +677,5 @@ if (typeof document !== 'undefined')
       status.textContent = 'Aktiviere die Stimmen unter Ton & Musik.'
       return
     }
-    const audio = new Audio('./voices/' + button.dataset.voice + '.mp3')
-    narration = { button, audio }
-    button.setAttribute('aria-label', 'Vorlesen stoppen')
-    button.title = 'Vorlesen stoppen'
-    button.classList.add('playing')
-    mix()
-    audio.onended = () => {
-      if (narration?.audio === audio) stopVoice()
-    }
-    audio.play().catch(() => {
-      if (narration?.audio !== audio) return
-      stopVoice()
-      status.textContent =
-        'Aufnahme nicht verfügbar. Prüfe den Ordner dist/voices.'
-    })
+    playClips(button, status)
   })

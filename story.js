@@ -9,7 +9,35 @@ export const chapters = [
   'Der Engpass',
   'Ein letzter Platz',
   'Premiere',
+  'Die doppelte Kasse',
+  'Das Whiteboard',
+  'Vom Bild zur Tabelle',
+  'Der Katalog',
+  'Sams App',
+  'Pfade durch den Katalog',
+  'Wenn das Netz reißt',
+  'Messwerte',
+  'Eröffnung',
 ]
+// Last case of each chapter. Act III (TP3) starts after the premiere.
+export const bounds = [
+  12, 20, 32, 43, 52, 62, 69, 75, 83, 86, 95, 105, 112, 121, 126, 135, 142, 150,
+  153,
+]
+export const PREMIERE = 86
+export const LAST = bounds.at(-1)
+// The story ends with chapter 19. Until then the last chapter says "to be continued".
+export const FINAL_CHAPTER = 19
+// The last chapter's name. Finishing it shows the closing credits of Act III.
+export const ENDING = 'Eröffnung'
+// Case PREMIERE + 1 + i practises TP3-tp3Goals[i] from LERNPLAN-TP3.md.
+export const tp3Goals = [
+  56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+  49, 50, 51, 52, 53, 54, 55, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+  16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+  35, 36, 37, 38, 65, 66, 67,
+]
+export const chapterOf = (id) => 1 + bounds.filter((n) => id > n).length
 export const cast = ['Juna', 'Milo', 'Nika', 'Ari']
 export const missions = []
 export function mission(id, title, actor, line, aftermath, ...steps) {
@@ -21,8 +49,7 @@ export function mission(id, title, actor, line, aftermath, ...steps) {
     line,
     aftermath,
     steps,
-    chapter:
-      1 + [12, 20, 32, 43, 52, 62, 69, 75, 83].filter((n) => id > n).length,
+    chapter: chapterOf(id),
   }
 }
 export function sql(
@@ -55,7 +82,7 @@ mission(
     'Finde die Buchung mit der Nummer 417. Gib in dieser Reihenfolge gast, termin und raum aus.',
     'SELECT gast, termin, raum FROM buchung WHERE nr = 417',
     'Eine Tabelle enthält Zeilen (Buchungen) und Spalten (Eigenschaften). SELECT wählt die Spalten, FROM die Tabelle, WHERE die passenden Zeilen. Zahlen stehen ohne Anführungszeichen. Text wie ein Raumname steht in einfachen Hochkommas.',
-    "SELECT gast, platz FROM buchung WHERE termin = 13",
+    'SELECT gast, platz FROM buchung WHERE termin = 13',
     'Welche Spalte enthält die Nummer auf dem Ticket? Vergleiche nr in buchung mit einer Zahl.',
   ),
   sql(

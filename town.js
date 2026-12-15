@@ -80,7 +80,7 @@ export function mapArt() {
     '</svg>'
   )
 }
-export function mapView(mainSite = -1) {
+export function mapView(mainSite = -1, errandScene = -1) {
   return (
     '<div class="townmap">' +
     mapArt() +
@@ -96,7 +96,9 @@ export function mapView(mainSite = -1) {
             ? ''
             : (i === 4 ? 1 : i) === mainSite
               ? '<b class="mainmark">!</b> '
-              : '<b class="sidemark">★</b> ') +
+              : i === errandScene
+                ? '<b class="postmark" title="Botengang">✉</b> '
+                : '<b class="sidemark">★</b> ') +
           name +
           '</span>',
       )

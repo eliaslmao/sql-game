@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 mkdirSync('.test', { recursive: true })
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 p.setDefaultTimeout(5000)
 const errors = []
@@ -104,6 +104,11 @@ try {
   await click('close')
   await arrive(p, 0)
   await click('next')
+  await p.waitForFunction(
+    () =>
+      window.played?.src.includes('/auftakt-1-') &&
+      window.played.currentTime > 0.1,
+  )
   while ((await p.innerText('#talk .who b')).startsWith('Kapitel'))
     await p.click('#talk .talkbox', { position: { x: 40, y: 40 } })
   // The dialogue box speaks and types in step with the recording.
@@ -130,12 +135,32 @@ try {
   let w = await read()
   assert.equal(w.cash, 1)
   assert.equal(w.coins, 3 * (50 + 10))
+  await skipTalk(p)
+  await p.click('.handoff .speaker')
+  await p.waitForFunction(
+    () =>
+      window.played?.src.includes('/ausblick-1-') &&
+      window.played.currentTime > 0.1,
+  )
   await click('topic-1')
   await snap('tasks')
   for (let i = 0; i < 2; i++) {
     if (i) await click('topic-1')
     await click('side-1-' + i)
+    await p.waitForFunction(
+      () =>
+        window.played?.src.includes('/bitte-1-') &&
+        window.played.currentTime > 0.1,
+    )
     await acceptSide(p)
+    await p.click('h1 .speaker')
+    await p.waitForFunction(
+      () =>
+        window.played?.src.includes('/sql-1-') &&
+        window.played.currentTime > 0.1,
+    )
+    await p.click('h1 .speaker')
+    assert.ok(await p.evaluate(() => window.played.paused))
     await p.fill('#sql', sideTasks(1)[i].answer)
     await click('submit')
     await p.waitForSelector('#sql', { state: 'detached' })

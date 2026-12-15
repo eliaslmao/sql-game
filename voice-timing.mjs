@@ -6,10 +6,18 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, writeFileSync } from 'node:fs'
 
 const r2 = (x) => Math.round(x * 100) / 100
+const previous = process.argv.includes('--missing')
+  ? (await import('./voice-timing.js')).voiceTiming
+  : {}
 const timing = {}
 for (const file of readdirSync('voices').filter((f) => f.endsWith('.mp3'))) {
+  const id = file.slice(0, -4)
+  if (previous[id]) {
+    timing[id] = previous[id]
+    continue
+  }
   // ffmpeg writes its report to stderr.
-  const log = spawnSync(
+  const scan = spawnSync(
     'ffmpeg',
     [
       '-hide_banner',
@@ -22,7 +30,10 @@ for (const file of readdirSync('voices').filter((f) => f.endsWith('.mp3'))) {
       '-',
     ],
     { encoding: 'utf8' },
-  ).stderr
+  )
+  if (scan.error || scan.status !== 0)
+    throw Error(file + ' konnte nicht gelesen werden')
+  const log = scan.stderr
   const [h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/.exec(log).slice(1)
   const duration = +h * 3600 + +m * 60 + +s
   const silences = []
@@ -36,12 +47,8 @@ for (const file of readdirSync('voices').filter((f) => f.endsWith('.mp3'))) {
   if (silences[0] && silences[0][0] < 0.05) start = silences.shift()[1]
   if (silences.at(-1) && silences.at(-1)[1] >= duration - 0.05)
     end = silences.pop()[0]
-  timing[file.slice(0, -4)] = [
-    r2(duration),
-    r2(start),
-    r2(end),
-    silences.flat().map(r2),
-  ]
+  if (end - start < 0.2) throw Error('Stumme Aufnahme ' + file)
+  timing[id] = [r2(duration), r2(start), r2(end), silences.flat().map(r2)]
 }
 writeFileSync(
   'voice-timing.js',

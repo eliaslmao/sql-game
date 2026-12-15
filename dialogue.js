@@ -7,7 +7,9 @@ import { voiceTiming } from './voice-timing.js'
 export function sentences(text) {
   const out = []
   const re = /[^.!?…]+(?:[.!?…]+[“”"»«')]*|$)\s*/g
-  for (const m of text.matchAll(re)) {
+  // Keep the indices in the displayed text, including dots in file names.
+  const boundaries = text.replace(/(?<=[\p{L}\d])\.(?=[\p{L}\d])/gu, '·')
+  for (const m of boundaries.matchAll(re)) {
     const raw = m[0]
     if (!raw.trim()) continue
     out.push([m.index, m.index + raw.trimEnd().length])
@@ -71,7 +73,8 @@ export function clock(text, timing) {
       parts.forEach(([from, to], i) => {
         const [a, b] = times[i]
         if (t >= b) shown = to
-        else if (t > a) shown = Math.max(shown, from + ((to - from) * (t - a)) / (b - a || 1))
+        else if (t > a)
+          shown = Math.max(shown, from + ((to - from) * (t - a)) / (b - a || 1))
       })
       return Math.floor(shown)
     },
@@ -300,14 +303,20 @@ export function dialogue({ root, pause, voice, cue }) {
     el('.who small').textContent = role
     talk = { text, choices: options, onEnd, onCancel: onCancel ?? onEnd }
     layout()
-    const media = clip ? voice(clip) : null
+    // Only recorded clips play. Unvoiced lines run as text.
+    const media = clip && voiceTiming[clip] ? voice(clip) : null
     if (media) {
       const t = talk
       t.audio = media.audio
       t.stop = media.stop
       const timing = voiceTiming[clip]
       const fallback = () =>
-        (t.clock = clock(text, [t.audio.duration || 1, 0, t.audio.duration || 1, []]))
+        (t.clock = clock(text, [
+          t.audio.duration || 1,
+          0,
+          t.audio.duration || 1,
+          [],
+        ]))
       if (timing) t.clock = clock(text, timing)
       t.audio.onplaying = () => {
         if (!t.clock) fallback()
@@ -346,12 +355,30 @@ export function dialogue({ root, pause, voice, cue }) {
         return end()
       }
       if (frameEl.classList.contains('asking')) {
-        if (k.startsWith('arrow')) {
-          const list = [...choices.querySelectorAll('button')]
-          const i = list.indexOf(document.activeElement)
-          const d = k === 'arrowleft' || k === 'arrowup' ? -1 : 1
-          list[(i + d + list.length) % list.length]?.focus()
+        // Options stand one below the other: W/S or the arrows move the
+        // cursor, Space, Enter or E picks the marked option.
+        const list = [...choices.querySelectorAll('button')]
+        const i = list.indexOf(document.activeElement)
+        const d = ['arrowup', 'arrowleft', 'w', 'a'].includes(k)
+          ? -1
+          : ['arrowdown', 'arrowright', 's', 'd'].includes(k)
+            ? 1
+            : 0
+        if (d) {
           e.preventDefault()
+          e.stopPropagation()
+          list[
+            i < 0
+              ? d > 0
+                ? 0
+                : list.length - 1
+              : (i + d + list.length) % list.length
+          ]?.focus()
+          cue?.('tap')
+        } else if ([' ', 'enter', 'e'].includes(k) && (i < 0 || k === 'e')) {
+          e.preventDefault()
+          e.stopPropagation()
+          if (!e.repeat) list[Math.max(0, i)]?.click()
         }
         return
       }

@@ -88,7 +88,74 @@ Nach mehreren Änderungen hängt der verbleibende Kontostand davon ab, zu welche
 Eine Sitzung sieht ihre eigenen noch offenen Änderungen. Eine zweite Sitzung erhält beim normalen Lesen die für sie gültige bestätigte Version.
 Eine SQL-Abfrage lässt sich aus ihrer Frage rekonstruieren. Welche Zeilen zählen, was gehört zusammen und welche Werte sollen sichtbar sein?
 In der Generalprobe kommen mehrere Techniken zusammen. Eine gute Kontrolle beginnt bei der erwarteten Anzahl der Zeilen und den geforderten Spalten.
-Für die endgültige Gästeliste müssen aktive Buchungen, fehlende Plätze und die gewünschte Reihenfolge zusammenpassen.`.split(
+Für die endgültige Gästeliste müssen aktive Buchungen, fehlende Plätze und die gewünschte Reihenfolge zusammenpassen.
+Steht dieselbe Angabe in vielen Zeilen, kann sich eine Tabelle selbst widersprechen. Solche Fehler beim Ändern, Löschen und Einfügen heißen Anomalien.
+Eine Datenbank kann viele Fehler von selbst verhindern. Dafür sorgen vier Arten von Integrität: eindeutige Schlüssel, gültige Verweise, sinnvolle Werte und ein geordneter Mehrbenutzerbetrieb.
+Eine funktionale Abhängigkeit sagt, welche Angabe eine andere festlegt. Der Saal bestimmt zum Beispiel die Zahl der Plätze, egal wer bucht.
+Ein Schlüssel macht jede Zeile eindeutig. Mit der Hülle einer Attributmenge findest du heraus, ob sie alle anderen Attribute bestimmt.
+Normalformen sind Stufen einer sauberen Tabelle. Jede Stufe entfernt eine Art von Wiederholung, bis jede Tatsache nur einmal gespeichert ist.
+Eine gute Zerlegung verliert keine Zeilen und erfindet keine neuen. Außerdem soll jede Regel in einer einzelnen Tabelle prüfbar bleiben.
+Die Relationenalgebra beschreibt Abfragen mit Symbolen. Jedes Symbol entspricht einem Teil einer SQL-Abfrage, etwa einer Bedingung oder einer Spaltenauswahl.
+Eine vollständige Normalisierungsaufgabe folgt immer demselben Weg: Abhängigkeiten, Schlüssel, Normalform, Zerlegung. Jeder Schritt braucht eine kurze Begründung.
+Ein durchgerechnetes Beispiel zeigt jeden Schritt einzeln. So wird sichtbar, warum aus einer langen Liste am Ende mehrere kleine Tabellen werden.
+Ein ERM zeigt, welche Dinge ein System speichert und wie sie zusammenhängen. Aus Nomen mit eigenen Angaben werden Entitätsmengen, aus verbindenden Verben Beziehungsmengen, aus Eigenschaften Attribute.
+Die Kursnotation nach Chen kennt drei Formen: Rechteck für Entitätsmengen, Raute für Beziehungsmengen und Oval für Attribute. Schlüsselattribute werden unterstrichen.
+Kardinalitäten sagen, wie viele Elemente auf jeder Seite einer Beziehung vorkommen. Im Kurs stehen dafür 1, c, m und cm. Der Buchstabe neben einer Entitätsmenge zählt ihre Elemente pro Element der anderen Seite.
+Ein ERM bleibt lesbar, wenn drei Regeln gelten: keine Linie zwischen zwei Rechtecken, keine zwischen zwei Rauten, und Attribute hängen nur an Entitäts- oder Beziehungsmengen.
+Manche Angaben entstehen erst durch eine Beziehung und hängen an der Raute. Eine Beziehung kann dieselbe Entitätsmenge zweimal verbinden oder drei Entitätsmengen auf einmal.
+Eine Generalisierung fasst Gruppen mit gemeinsamen Attributen unter einer Obermenge zusammen. Sie kann disjunkt oder überlappend und vollständig oder unvollständig sein.
+Ein Preis kann sich ändern, eine alte Rechnung nicht. Werte, die zum Zeitpunkt eines Ereignisses gelten, werden deshalb beim Ereignis gespeichert.
+Eine ERM-Angabe wird Satz für Satz zum Diagramm: erst die Kästen, dann die Rauten, dann die Buchstaben an jeder Linie, zuletzt die Attribute.
+Unter Zeitdruck hilft eine feste Reihenfolge. Zahlwörter wie genau, mindestens oder manche zeigen dir die Buchstaben an den Linien.
+Bei einer Generalisierung hängt jede Beziehung an der Gruppe, für die sie gilt. So kann im Modell niemand etwas tun, was ihm nicht zusteht.
+Aus einem ERM wird eine Datenbank, indem jeder Kasten eine Tabelle bekommt. Jede Tabelle braucht einen Primärschlüssel. Fehlt ein eindeutiges Attribut, hilft eine neue ID.
+Eine Beziehung mit vielen Elementen auf beiden Seiten lässt sich in keiner der beiden Tabellen speichern. Sie bekommt eine eigene Tabelle, deren Schlüssel aus beiden Verweisen besteht.
+Gehört jedes Element einer Seite zu genau einem Element der anderen, reicht ein Verweis in seiner Zeile. So kommt der Saal in die Tabelle der Filme und nicht umgekehrt.
+Bei einer Beziehung mit höchstens einem Partner auf beiden Seiten entscheidet das c. Der Verweis kommt dorthin, wo jede Zeile sicher einen Partner hat.
+Eine Generalisierung wird zu einer Obertabelle und je einer Tabelle pro Gruppe. Alle teilen sich denselben Schlüssel, die gemeinsamen Angaben stehen nur oben.
+Auf dem Prüfungsblatt steht ein Schema in einer Zeile pro Tabelle. Unterstrichene Attribute sind Schlüssel, ein # markiert einen Verweis auf eine andere Tabelle.
+Eine Prüfungsangabe zum Relationenmodell wird Regel für Regel abgearbeitet: Kästen, komplexe Rauten, Verweise und zuletzt die Attribute der Rauten.
+In XML kannst du zusammengehörige Tabellenzeilen ineinander schachteln. Aus einer Abteilung mit zwei Personen wird ein Element mit zwei Personeneinträgen.
+Ein XML-Leser muss eindeutig erkennen, wo jedes Element beginnt und endet. Schon ein einziges ungeschütztes & kann ihn stoppen.
+Ein lesbares Dokument kann beim Import scheitern. Die DTD legt fest, welche Elemente das Zielsystem in welcher Reihenfolge annimmt.
+Die DTD beschreibt auch die möglichen Karten, die heute noch im Archiv fehlen. Denke an keine, eine und mehrere Wiederholungen.
+Eine Wertliste schränkt die erlaubten Werte ein. Erst die Pflicht zur Angabe verhindert, dass die Druckstufe ganz fehlt.
+Attribute kennzeichnen ein Element. Für wiederholte oder strukturierte Inhalte eignen sich Kinder. XSD prüft zusätzlich Datentypen.
+Bei beschädigten Dateien hilft ein fester Ablauf. Prüfe Wurzel, Verschachtelung, Schreibweise, Anführungszeichen und Sonderzeichen.
+Teste eine DTD mit Gegenbeispielen. Darf die Reihenfolge wechseln, ein Beitrag fehlen oder derselbe Typ zweimal auftreten?
+Ein Beleg bleibt nur nachvollziehbar, wenn jede Position zur richtigen Rechnung gehört und ihren damaligen Preis behält.
+JSON schreibt Daten als Text, den fast jede Programmiersprache lesen kann. Ein Objekt in geschweiften Klammern sammelt Paare aus Schlüssel und Wert, eine Liste in eckigen Klammern reiht Werte auf. Aus einer Tabellenzeile wird ein Objekt, aus der ganzen Tabelle eine Liste von Objekten.
+JSON kennt sechs Typen: Text, Zahl, Wahrheitswert, null, Objekt und Array. Fehlt ein Wert, steht null, klein und ohne Anführungszeichen. Ein Datum gibt es nicht als eigenen Typ, es wird als Text im ISO-Format geschrieben.
+Zusammengehörige Daten können ineinander stecken oder aufeinander verweisen. Verschachtelt liest eine App alles mit einem Zugriff. Mit Verweisen steht jede Angabe nur einmal in der Datei, wie bei einem Fremdschlüssel.
+Die meisten JSON-Fehler sind klein: einfache statt doppelte Anführungszeichen, ein Schlüssel ohne Anführungszeichen, ein Komma nach dem letzten Eintrag oder True statt true. Ein Prüfprogramm meldet die erste Stelle, an der es nicht weiterkommt.
+Eine JSON-Übung beginnt mit der äußeren Struktur. Erst steht das Gerüst aus Klammern, dann kommen die Einträge hinein. Leere Listen und null sagen Verschiedenes: Das eine ist bekannt leer, das andere unbekannt.
+XPath beschreibt Wege durch XML. Ein Element bringt seine Tags mit. Ein Textknoten enthält den lesbaren Inhalt.
+Prädikate in eckigen Klammern filtern einen Pfad. Ein Attribut steht am Element und wird mit @ angesprochen. Positionen beginnen bei eins.
+Mit zwei Punkten erreichst du das Elternelement. count zählt Treffer, sum addiert ihre Zahlenwerte.
+FLWOR steht für for, let, where, order by und return. XQuery bindet damit Knoten, berechnet Zwischenwerte, filtert, sortiert und liefert eine Folge.
+Oracle speichert XML in XMLTYPE. XMLELEMENT erzeugt einen benannten Knoten. XMLAGG sammelt Knoten mehrerer Zeilen.
+In company.xml gibt es Namen auf zwei Ebenen. Der Schritt vor name entscheidet, ob du Teams oder einzelne Menschen auswählst.
+Die Toprast-Datei gruppiert Belege nach Filiale. Vom Bon kannst du zur Filiale zurückgehen und dort die anderen Belege finden.
+Beim Department Headcount zählt jede Abteilung als Gruppe. Auch eine Gruppe ohne Beschäftigte soll im Ergebnis stehen.
+Der Filialenumsatz entsteht aus den Belegen genau einer Filiale. Der berechnete Betrag bestimmt, ob und an welcher Stelle sie in der Liste steht.
+Ein Server kann auf zwei Arten wachsen. Vertikal wird der eine Rechner stärker, horizontal kommen weitere Rechner dazu. Relationale Datenbanken wachsen meist vertikal, viele NoSQL-Systeme sind für das Verteilen gebaut.
+ACID heißt: Eine Transaktion gilt ganz oder gar nicht, und danach sehen alle denselben Stand. BASE heißt: Das System bleibt erreichbar, und die Kopien gleichen sich mit der Zeit an.
+Reißt in einem verteilten System die Leitung, muss es wählen: Entweder alle sehen denselben Stand und manche Anfragen warten (CP), oder alle bekommen eine Antwort, die veraltet sein kann (AP). Das ist das CAP-Theorem.
+Replikation legt dieselben Daten auf mehrere Rechner, Sharding teilt sie auf. Bei Master-Slave schreibt nur einer, bei Master-Master alle.
+NoSQL ist ein Sammelbegriff. Key-Value merkt sich zu jedem Schlüssel einen Wert, eine Dokumentdatenbank ganze Dokumente, Wide Column sehr breite Zeilen und eine Graphdatenbank Knoten mit Beziehungen.
+MapReduce zählt in drei Schritten: Map zerlegt jede Eingabe in Paare, das System gruppiert die Paare nach Schlüssel, und Reduce fasst jede Gruppe zusammen. In SQL erledigt GROUP BY die letzten beiden Schritte.
+Eine Vergleichstabelle zeigt Tendenzen. Relationale Datenbanken stehen für festes Schema, ACID und SQL, NoSQL-Systeme für freie Struktur, BASE und horizontale Skalierung.
+MongoDB speichert Dokumente statt Zeilen. Ein Dokument sieht aus wie ein JSON-Objekt, und zwei Dokumente in derselben Sammlung dürfen verschiedene Felder haben. Lesen, Anlegen, Ändern und Löschen heißen find, insert, update und delete.
+Ein Filter in MongoDB ist selbst ein Dokument. Vergleiche schreibst du als Operator mit Dollarzeichen, etwa $gt für größer als. Sortieren und Begrenzen hängst du als eigene Schritte an find an.
+Eine Tabelle mit Fremdschlüssel kann in MongoDB zu einer Liste im Dokument werden. Das lohnt sich, wenn die Teile nur zu diesem Dokument gehören. Gemeinsam genutzte Daten bekommen eine eigene Sammlung und einen Verweis.
+InfluxDB ist für Messwerte mit Zeitstempel gebaut. Eine Datenbank enthält Measurements, ähnlich wie Tabellen. Neue Werte schreibst du im Line Protocol, einer Zeile pro Punkt.
+Ein Punkt in InfluxDB hat ein Measurement, Tags, Fields und einen Zeitstempel. Tags beschreiben, woher ein Wert kommt, und sind indiziert. Fields sind die Messwerte. InfluxQL fragt sie fast wie SQL ab.
+Im TIG-Stack hat jedes Werkzeug eine Aufgabe: Telegraf sammelt Messwerte, InfluxDB speichert sie, Grafana zeigt sie als Kurven und schlägt Alarm. Fehlt eine Anzeige, verfolgst du den Weg der Werte Schritt für Schritt zurück.
+Ein Spickzettel zeigt Befehle mit Platzhaltern wie sammlung und feld. Beim Nachbauen setzt du echte Namen ein und prüfst nach jedem Schritt, was sich in der Sammlung geändert hat.
+Eine Übung mit InfluxDB folgt einer festen Reihenfolge: Datenbank anlegen, auswählen, Punkte schreiben, abfragen. Wer die Befehle selbst tippt, merkt sich Kommas, Leerzeichen und Anführungszeichen besser.
+Ein Merkzettel aus dem Kopf zeigt, was sitzt. Schreibe zu jedem Thema seit der Premiere die Begriffe und einen Satz Erklärung. Danach vergleichst du mit der Lernübersicht und ergänzt die Lücken in einer anderen Farbe.
+In der Prüfung zeichnest du ein ERM auf Papier und fotografierst es. Plane dreißig Minuten: Kästen, Rauten, Buchstaben, Attribute. Fotografiere groß, gerade und kontrastreich.
+Die Generalprobe mischt die Themen wie die Prüfung. Es gibt keine Erklärung und keine Hinweise. Nach der Abgabe siehst du die Lösung und weißt, was du vor der Prüfung noch wiederholen solltest.`.split(
     '\n',
   )
 export const descriptions =
@@ -109,7 +176,28 @@ Die offizielle Oracle-Referenz für Syntax, zulässige Klauseln und Besonderheit
 Kurze Syntaxbeispiele zum Nachschlagen. Funktionsnamen können von Oracle abweichen.
 Erklärt den Aufbau von Indizes und weshalb die Reihenfolge der Suchspalten wichtig ist.
 Oracle erklärt konsistente Lesezugriffe, Sperren und das Zusammenspiel paralleler Sitzungen.
-Beispiel einer Überweisung mit COMMIT, ROLLBACK und Zwischenmarken in PostgreSQL.`.split(
+Beispiel einer Überweisung mit COMMIT, ROLLBACK und Zwischenmarken in PostgreSQL.
+Grundregeln für XML-Syntax, DTD, XSD, XPath und XQuery mit kleinen Beispielen zum Ausprobieren.
+Prüft ein XML-Dokument auf Wohlgeformtheit und gegen eine DTD.
+Einführung in JSON mit Syntaxregeln, Datentypen und Beispielen aus JavaScript.
+Prüft JSON im Browser und zeigt die Zeile mit dem ersten Fehler.
+Testet XPath-Ausdrücke direkt an einem eigenen XML-Dokument.
+Ein weiterer XPath-Tester mit Vorschau der gefundenen Knoten.
+Führt XQuery-Abfragen im Browser aus, auch mit FLWOR.
+Eine XML-Datenbank für XQuery am eigenen Rechner, falls die Online-Tester ausfallen.
+Der Wikipedia-Artikel zum CAP-Theorem: Konsistenz, Verfügbarkeit und Partitionstoleranz.
+Kostenlose Kurse von MongoDB zu Dokumenten, Abfragen und Datenmodellierung.
+Die offizielle Beschreibung von insertOne, find, updateOne und deleteOne.
+Probiere MongoDB-Abfragen an eigenen Beispieldokumenten im Browser aus.
+Ein kompaktes Tutorial zu find, update und den Vergleichsoperatoren.
+Die offizielle Erklärung von Map-Reduce in MongoDB, mit Hinweis auf die Aggregation.
+Die Abfragesprache von InfluxDB 1 mit SELECT, WHERE, GROUP BY time und Tags.
+Deutsche Erklärungen zu Datenbankgrundlagen, Schlüsseln und Beziehungen.
+Das Entity-Relationship-Modell auf Deutsch, mit Kardinalitäten und Beispielen.
+Ein freies Zeichenwerkzeug für ERM-Diagramme im Browser.
+Normalisierung auf Deutsch, von der ersten bis zur dritten Normalform.
+Die Normalformen im Überblick, auch über die 3NF hinaus bis zur BCNF.
+Ein Rechner für Relationenalgebra. Schreibe σ, π und ⋈ und sieh das Ergebnis sofort.`.split(
     '\n',
   )
 // Apply the external material to this game's examples in the relevant chapter.
@@ -154,6 +242,42 @@ const context = [
     18,
     'Eine Überweisung verbindet zwei Änderungen. Die Abbuchung und die Gutschrift sollen gemeinsam wirksam werden. Das verlinkte Beispiel zeigt diesen Ablauf in PostgreSQL. Die Schreibweise zum Starten einer Transaktion unterscheidet sich von Oracle.',
   ],
+  [
+    37,
+    'Prüfe jede vermutete Abhängigkeit an den Daten, bevor du zerlegst: Gruppiere nach der linken Seite und zähle die verschiedenen Werte der rechten. Findest du ein Gegenbeispiel, bereinige zuerst die Daten oder überdenke die Regel. Sonst scheitert später der Primärschlüssel der neuen Tabelle.',
+  ],
+  [
+    35,
+    'Externe Seiten zeichnen Kardinalitäten oft als 1:n, als (min, max) oder mit Krähenfüßen. Im Kurs gelten 1, c, m und cm, und der Buchstabe neben einer Entitätsmenge zählt ihre Elemente pro Element der anderen Seite. Übersetze fremde Beispiele deshalb zuerst in diese Schreibweise. Zum Zeichnen eignet sich Papier oder diagrams.net.',
+  ],
+  [
+    34,
+    'Externe Seiten sprechen oft von 1:n- und n:m-Beziehungen. Eine n:m-Beziehung ist im Kurs komplex-komplex und wird eine eigene Tabelle (Regel 3). Bei 1:n kommt der Fremdschlüssel auf die n-Seite. Im Kurs ist das die Seite, neben der m oder cm steht (Regel 4). Schreibe Fremdschlüssel im Spiel mit dem Präfix fk_ und in der Textform mit #.',
+  ],
+  [
+    19,
+    'Die lokale Kurssimulation prüft XML und DTD getrennt, ohne Oracle. Gib nur die Deklarationen ein. Ü17 bis Ü20 sind eigene Varianten. Vergleiche mit den Unterlagen zu F18.',
+  ],
+  [
+    22,
+    'JSONLint prüft nur die Schreibweise. Ob die Werte zur Tabelle passen, siehst du erst im Vergleich. Im Spiel zeigt Ausführen deshalb jeden Wert mit Pfad und Typ, etwa vorstellungen[0].nr als Zahl. Prüfe dort vor allem null, true und false und Zahlen ohne Anführungszeichen.',
+  ],
+  [
+    23,
+    'Die Simulation lädt die Datei als Kontext. Du kannst direkt mit / oder // beginnen. Verwende für XQuery eine for-Schleife und für mehrere Rückgabewerte eine Folge in Klammern. Die Oracle-Aufgaben sind Verständnisfragen.',
+  ],
+  [
+    27,
+    'Das CAP-Theorem wird oft als „wähle zwei von drei“ erklärt. Genauer: Ohne Störung kann ein System konsistent und verfügbar sein. Erst wenn das Netz reißt, muss es zwischen C und A wählen. Die Fälle im Spiel sind Entscheidungsfragen. Die Kursfolien zu NoSQL lagen nicht vor, die Vergleichstabelle ist eine eigene Übung.',
+  ],
+  [
+    30,
+    'Im Kurs baust du die Beispiele des MongoDB-Spickzettels im Mongo Playground nach. Im Spiel übernimmt das eine kleine Konsole, die nur die Befehle des Kurses kennt und sich als Simulation zeigt. Für InfluxDB gilt dasselbe: Die Befehle aus der Befehlsliste tippst du hier selbst, Telegraf und Grafana laufen nicht. Prüfe deine Befehle danach im Playground oder in einer echten InfluxDB.',
+  ],
+  [
+    34,
+    'Die zweite Generalprobe übt die Prüfung ohne Unterlagen. Der Toprast-Fall ist eine eigene Übung im Stil von Ü29, weil die Kursdatei fehlte. Nach der Abgabe vergleichst du mit Tareks Lösung und wiederholst gezielt die Themen, bei denen du gezögert hast.',
+  ],
 ]
 export function article(n, book, esc) {
   const goal = book.goals[n - 1],
@@ -175,7 +299,23 @@ export function article(n, book, esc) {
                 ? [16]
                 : n <= 83
                   ? [17, 18]
-                  : [7, 8, 10]
+                  : n <= 86
+                    ? [7, 8, 10]
+                    : n <= 95
+                      ? [34, 38, 39]
+                      : n <= 105
+                        ? [35, 36, 34]
+                        : m.chapter === 14
+                          ? [19, 20]
+                          : m.chapter === 15
+                            ? [21, 22]
+                            : m.chapter === 16
+                              ? [23, 24, 25]
+                              : m.chapter === 17
+                                ? [27, 32, 34]
+                                : m.chapter === 18
+                                  ? [28, 29, 30, 31, 32, 33]
+                                  : [34, 13, 35]
   const links = [
     ...new Set([
       ...book.links.filter((l) => refs.has(l.key)).map((l) => +l.key.slice(1)),
@@ -189,8 +329,8 @@ export function article(n, book, esc) {
   return (
     '<article class="wiki"><small>' +
     esc(chapters[m.chapter - 1]) +
-    ' · SQL-' +
-    String(n).padStart(2, '0') +
+    ' · ' +
+    (goal.code || 'SQL-' + String(n).padStart(2, '0')) +
     '</small><h1>' +
     esc(theme(n).name) +
     '</h1><p class="lead">' +

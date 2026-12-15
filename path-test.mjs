@@ -9,14 +9,34 @@ export async function arrive(page, site, outside = false) {
     const s = JSON.parse(localStorage.getItem('nachtschicht-1') || 'null')
     if (!s?.world) return false
     if (s.world.scene === site && s.world.energy >= 10) return true
-    s.world.scene = site
-    s.world.energy = 90
-    localStorage.setItem('nachtschicht-1', JSON.stringify(s))
+    // The ten-second autosave can otherwise undo the move before reload.
+    window.addEventListener(
+      'pagehide',
+      () => {
+        const latest = JSON.parse(localStorage.getItem('nachtschicht-1'))
+        latest.world.scene = site
+        latest.world.energy = 90
+        localStorage.setItem('nachtschicht-1', JSON.stringify(latest))
+      },
+      { once: true },
+    )
     return false
   }, site)
   if (here) return
   await page.reload()
   await page.waitForSelector('#quest [data-a]')
+}
+// Opens a window by its action name, as the arcade machine or the Fundbüro
+// counter would. Neither is in the settings menu any more.
+export function press(page, action) {
+  return page.evaluate((a) => {
+    const b = document.createElement('button')
+    b.dataset.a = a
+    b.hidden = true
+    document.body.append(b)
+    b.click()
+    b.remove()
+  }, action)
 }
 // Clicks through the dialogue box until it asks for a choice or closes.
 export async function skipTalk(page) {
@@ -36,6 +56,14 @@ export async function acceptSide(page) {
   await page.locator('#talk [data-choice="0"]').click()
 }
 // Solves side missions of the previous topic until the next case opens.
+// Enter a task's answer: one select per line, a single select or the editor.
+export async function answer(page, t, pick = (f) => f.answer) {
+  if (t.form)
+    for (const [i, f] of t.form.entries())
+      await page.selectOption('[data-field="' + i + '"]', pick(f))
+  else if (t.choices) await page.selectOption('#sql', t.answer)
+  else await page.fill('#sql', t.answer)
+}
 export async function openTopic(page, id) {
   const click = async (a) => {
     await skipTalk(page)
@@ -53,8 +81,7 @@ export async function openTopic(page, id) {
     const task = tasks[k % tasks.length]
     if (task.trace)
       for (let i = 1; i < task.trace.length; i++) await click('sim-' + i)
-    if (task.choices) await page.selectOption('#sql', task.answer)
-    else await page.fill('#sql', task.answer)
+    await answer(page, task)
     await click('submit')
     if (task.recall) await click('compare')
     await page.waitForSelector('#sql', { state: 'detached' })

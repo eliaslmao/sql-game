@@ -1,5 +1,13 @@
 import init from 'sql.js/dist/sql-wasm-inline.js'
 import { setup, today } from './seeds.js'
+import { gradeFD } from './normal.js'
+import { gradeForm } from './erm.js'
+import { gradeXML } from './xml.js'
+import { gradeSchema } from './rdm.js'
+import { gradeJSON } from './json.js'
+import { gradePath } from './xpath.js'
+import { gradeMongo } from './mongo.js'
+import { gradeInflux } from './influx.js'
 const engine = init()
 const ms = 86400000
 const date = (n) => new Date(Math.round(n * ms))
@@ -66,7 +74,7 @@ function monthsBetween(a, b) {
   )
 }
 function populate(db, task, v) {
-  const seeds = setup(v)
+  const seeds = setup(v, task)
   db.run('PRAGMA foreign_keys=ON')
   for (const [name, fn] of Object.entries({
     TO_CHAR: toChar,
@@ -270,12 +278,28 @@ async function exec(task, input, v, inspect = false) {
   }
 }
 export async function evaluate({ task, input, submit = false, variant = 0 }) {
+  if (task.path) return gradePath(task, input, submit, variant)
+  if (task.xml) return gradeXML(task, input, submit)
   if (!input.trim())
     throw Error(
-      task.choices
+      task.choices || task.form
         ? 'Wähle zuerst eine Antwort.'
-        : 'Schreibe zuerst deine Abfrage.',
+        : task.fds
+          ? 'Schreibe zuerst deine Antwort.'
+          : task.rdm
+            ? 'Schreibe zuerst dein Schema.'
+            : task.json
+              ? 'Schreibe zuerst dein JSON.'
+              : task.mongo || task.influx
+                ? 'Schreibe zuerst einen Befehl.'
+                : 'Schreibe zuerst deine Abfrage.',
     )
+  if (task.fds) return gradeFD(task, input, submit)
+  if (task.form) return gradeForm(task, input, submit)
+  if (task.rdm) return gradeSchema(task, input, submit)
+  if (task.json) return gradeJSON(task, input, submit)
+  if (task.mongo) return gradeMongo(task, input, submit, variant)
+  if (task.influx) return gradeInflux(task, input, submit, variant)
   if (task.alter) {
     const [add, disable, ...rest] = input
       .trim()
@@ -296,6 +320,23 @@ export async function evaluate({ task, input, submit = false, variant = 0 }) {
         columns: ['Regel', 'Status'],
         values: [['pos', off ? 'DISABLED' : created ? 'ENABLED' : 'Fehlt']],
       },
+    }
+  }
+  if (task.recall && task.words) {
+    // Chapter 19: each topic needs a number of different matching terms.
+    const text = input.toLowerCase()
+    const missing = task.words
+      .filter(
+        ([, pattern, n]) =>
+          new Set(text.match(new RegExp(pattern, 'gi'))).size < n,
+      )
+      .map(([topic]) => topic)
+    if (input.length < 200) missing.push('längere Erklärungen')
+    return {
+      ok: !missing.length,
+      reason: missing.length
+        ? 'Dein Merkzettel ist noch dünn bei: ' + missing.join(', ') + '.'
+        : '',
     }
   }
   if (task.recall) {

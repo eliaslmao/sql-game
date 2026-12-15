@@ -8,8 +8,8 @@ import { arrive, skipTalk, acceptSide } from './path-test.mjs'
 const base = need(21) - 30
 mkdirSync('.test', { recursive: true })
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))

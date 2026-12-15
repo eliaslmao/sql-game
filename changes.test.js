@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { nodes, positions } from './skills.js'
 import { intro, article, descriptions } from './handbook.js'
 import { missions } from './campaign.js'
+import { readBook } from './plan.mjs'
 test('Jeder Knoten hat einen eigenen Platz und einen Weg zur Mitte', () => {
   assert.deepEqual(positions.start, [0, 0])
   assert.equal(Object.keys(positions).length, nodes.length)
@@ -24,17 +24,13 @@ test('Jeder Knoten hat einen eigenen Platz und einen Weg zur Mitte', () => {
   }
 })
 test('Alle Lexikonartikel enthalten eine Einführung, Beispiele und kommentierte Quellen', () => {
-  const data = readFileSync('LERNPLAN.md', 'utf8')
-  const book = {
-    goals: [...data.matchAll(/〔(.+?)〕/g)].map((m) => ({ refs: m[1] })),
-    links: [...data.matchAll(/^- (P\d+) \[(.+?)\]\((.+)\)/gm)].map(
-      ([, key, title, url]) => ({ key, title, url }),
-    ),
-  }
-  assert.equal(book.links.length, 18)
+  const book = readBook()
+  // 18 sources for SQL (P1–P18) and 21 for TP3 (P19–P39).
+  assert.equal(book.links.length, 39)
   assert.equal(descriptions.length, book.links.length)
-  assert.equal(intro.length, 86)
-  assert.equal(new Set(intro).size, 86)
+  assert.equal(book.goals.length, missions.length)
+  assert.equal(intro.length, missions.length)
+  assert.equal(new Set(intro).size, missions.length)
   for (const m of missions) {
     const text = article(m.id, book, (x) => x)
     assert.ok(text.includes(intro[m.id - 1]))

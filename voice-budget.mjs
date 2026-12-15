@@ -3,6 +3,52 @@ import { readFileSync } from 'node:fs'
 import { parsers } from 'prettier/plugins/babel'
 import { missions, exam, chapters, cast } from './campaign.js'
 import { contract } from './loop.js'
+import { queue, availableVoices } from './voice-plan.mjs'
+
+// Current dialogue coverage. No source text or keys leave the computer.
+if (process.argv.includes('--pending')) {
+  const recorded = new Set(Object.values(availableVoices()))
+  const priority = [
+    ['line', 'aftermath'],
+    ['bote', 'erledigt', 'botenaufgabe', 'funk', 'erinnerung', 'hallo', 'weg'],
+    ['auftakt', 'ausblick'],
+    ['aufgabe', 'sql'],
+  ]
+  const rank = (q) => {
+    const i = priority.findIndex((groups) => groups.includes(q.group))
+    return i < 0 ? priority.length : i
+  }
+  const pending = queue
+    .filter((q) => !recorded.has(q.id))
+    .sort((a, b) => rank(a) - rank(b))
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify(pending))
+    process.exit(0)
+  }
+  for (const group of new Set(queue.map((q) => q.group))) {
+    const items = queue.filter((q) => q.group === group)
+    const open = items.filter((q) => !recorded.has(q.id))
+    console.log(
+      group,
+      items.length - open.length,
+      '/',
+      items.length,
+      'aufgenommen,',
+      open.length,
+      'offen',
+    )
+  }
+  const chars = pending.reduce((n, q) => n + q.text.length, 0)
+  console.log(
+    pending.length,
+    'offene Aufnahmen,',
+    chars,
+    'Zeichen, je nach Kontotarif ca.',
+    Math.round(chars * 0.11) + '–' + Math.ceil(chars * 0.5),
+    'Credits',
+  )
+  process.exit(0)
+}
 
 const text = (path) => readFileSync(path, 'utf8')
 function inventory() {

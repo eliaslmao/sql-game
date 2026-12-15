@@ -1,12 +1,12 @@
 // Economy: XP opens cases, coins are the common currency, WP (cash) are rare.
 // Level L → L+1 costs a little more each time: 105 + 1.2 · L, rounded to 5.
-export const chapterOf = (id) =>
-  1 + [12, 20, 32, 43, 52, 62, 69, 75, 83].filter((n) => id > n).length
+import { chapterOf, chapters, ENDING, LAST } from './story.js'
+export { chapterOf }
 export const levelCost = (L) => Math.round((105 + 1.2 * L) / 5) * 5
 const sums = [0]
-for (let l = 1; l <= 86; l++) sums[l] = sums[l - 1] + levelCost(l)
+for (let l = 1; l <= LAST; l++) sums[l] = sums[l - 1] + levelCost(l)
 // Total XP needed before case n + 1 may start.
-export const need = (n) => sums[Math.max(0, Math.min(86, n))]
+export const need = (n) => sums[Math.max(0, Math.min(LAST, n))]
 export function migrate(w, count) {
   if (w.totalXP === undefined) {
     w.totalXP = need(count)
@@ -19,8 +19,8 @@ export function migrate(w, count) {
 }
 export const missing = (w, n) => Math.max(0, need(n) - w.totalXP)
 export const ready = (w, n) =>
-  n === 0 || n >= 86 || (!missing(w, n) && w.practiced)
-export const level = (w, n) => Math.min(86, n + Number(ready(w, n)))
+  n === 0 || n >= LAST || (!missing(w, n) && w.practiced)
+export const level = (w, n) => Math.min(LAST, n + Number(ready(w, n)))
 // XP inside the current level, for the progress bar.
 export function levelProgress(w, n) {
   const lv = level(w, n)
@@ -35,7 +35,9 @@ const tier = (w, keys) => keys.filter((k) => w.skills[k]).length
 export const mainXP = (w, id = 1) =>
   (chapterOf(id) >= 3 ? 110 : 100) + (w.skills.fokus ? 10 : 0)
 export const sideXP = (w, id) =>
-  20 + 2 * chapterOf(id) + [0, 3, 6, 10][tier(w, ['neugier1', 'neugier2', 'neugier3'])]
+  20 +
+  2 * chapterOf(id) +
+  [0, 3, 6, 10][tier(w, ['neugier1', 'neugier2', 'neugier3'])]
 export const coinRate = (w) => 1 + 0.1 * tier(w, ['coin1', 'coin2', 'coin3'])
 export function wpChance(w) {
   if (w.skills.overflow) return 1.2
@@ -108,7 +110,10 @@ export function finishSide(
   return { xp, coins, wp }
 }
 export function goalText(w, n) {
-  if (n >= 86) return 'Kampagne abgeschlossen'
+  if (n >= LAST)
+    return chapters.at(-1) === ENDING
+      ? 'Akt III abgeschlossen'
+      : 'Fortsetzung folgt'
   const gap = missing(w, n)
   if (!gap && !ready(w, n)) return 'Noch eine Nebenmission für Level ' + (n + 1)
   return gap

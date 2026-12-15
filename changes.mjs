@@ -5,8 +5,8 @@ import { skipTalk } from './path-test.mjs'
 import assert from 'node:assert/strict'
 mkdirSync('.test', { recursive: true })
 const browser = process.argv.includes('--firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({
   viewport: { width: 1366, height: 768 },
   reducedMotion: 'reduce',
@@ -42,6 +42,14 @@ const patch = async (scene, count) => {
 }
 try {
   await p.goto(pathToFileURL('index.html').href)
+  // Wait until the office is drawn; a blank canvas is no reference.
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector('canvas')
+        ?.getContext('2d')
+        .getImageData(212 * 3, 165 * 3, 1, 1).data[3] > 0,
+  )
   await p.waitForTimeout(400)
   const pos = () =>
     p.evaluate(() =>
@@ -91,7 +99,7 @@ try {
   await p.click('[data-look=time2]')
   assert.match(await p.innerText('.skillinfo'), /Zeitpolster II/)
   await act('close')
-  await point(100, 219)
+  await point(72, 228)
   await p.waitForSelector('#talk:not([hidden])')
   for (let j = 0; j < 3; j++) {
     if (j) {
@@ -120,14 +128,14 @@ try {
   await act('close')
   await patch(0, 1)
   await shot('assistance')
-  await point(263, 144)
+  await point(263, 110)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
   await p.click('[data-choice="0"]')
   assert.match(await p.inputValue('#sql'), /= NULL/)
   await act('close')
   await patch(2, 4)
-  await point(345, 124)
+  await point(420, 172)
   await act('sleep')
   await p.waitForSelector('#rest time')
   await p.waitForTimeout(1000)
@@ -136,7 +144,7 @@ try {
   await p.waitForSelector('#rest time')
   await act('wake')
   assert.ok(!(await p.isVisible('#rest time')))
-  await point(408, 125)
+  await point(432, 172)
   await p.waitForSelector('[data-a=sleep]')
   await act('close')
   for (const [scene, n, x, y] of [

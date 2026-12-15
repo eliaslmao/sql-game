@@ -1,4 +1,4 @@
-import { coin } from './coin.js'
+import { coin, gem } from './coin.js'
 export const heroes = ['Elias', 'Juna', 'Nika', 'Milo']
 export const specialties = [
   'SELECT · Spalten & Filter',
@@ -757,8 +757,8 @@ export function icon(k) {
   )
 }
 const tint = (n) => (n[6] < 0 ? '#ffe18b' : branches[n[6]][1])
-export const cost = (n, token = coin) =>
-  [n[2] ? n[2] + ' ◆' : '', n[3] ? n[3] + ' ' + token : '']
+export const cost = (n, token = coin, mark = gem) =>
+  [n[2] ? n[2] + ' ' + mark : '', n[3] ? n[3] + ' ' + token : '']
     .filter(Boolean)
     .join(' ')
 const point = ([x, y]) => [50 + x * 5, 50 + y * 5]
@@ -771,7 +771,7 @@ export function skillWindow(w, lv, tab, body) {
   ]
   return `<div class="cosmos"><div class="skytabs">
  <div role="group" aria-label="Ansicht">${tabs.map(([a, name]) => `<button data-a="${a}" aria-pressed="${tab === a}">${name}</button>`).join('')}</div>
- <div class="balances"><span>◆ ${w.cash} WP</span><span>${coin} ${w.coins}</span><span>Level ${lv}</span></div>
+ <div class="balances"><span>${gem} ${w.cash} WP</span><span>${coin} ${w.coins}</span><span>Level ${lv}</span></div>
  </div>${body}</div>`
 }
 export function treeHTML(w, lv) {
@@ -820,7 +820,7 @@ export function treeHTML(w, lv) {
         ' · ' +
         (have
           ? 'aktiv'
-          : cost(n, 'Münzen') + (lv < min ? ' · ab Level ' + min : '')) +
+          : cost(n, 'Münzen', 'WP') + (lv < min ? ' · ab Level ' + min : '')) +
         '">' +
         icon(k) +
         (have

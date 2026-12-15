@@ -14,9 +14,9 @@ export const doors = [
   sites.filter(([, , , i]) => i !== 1),
   [
     [248, 238, 'Zum Platz', 1],
-    [116, 129, 'Hausaufgabe', 4],
-    [378, 141, 'Bett', 7],
-    [104, 222, 'Kleiderschrank', 8],
+    [78, 126, 'Hausaufgabe', 4],
+    [412, 202, 'Bett', 7],
+    [56, 236, 'Kleiderschrank', 8],
   ],
   [
     [248, 238, 'Zum Platz', 1],
@@ -31,7 +31,7 @@ export const doors = [
   ],
 ]
 export function district(
-  { r, box, plant, desk, chair, text, pane, wall, floor },
+  { r, box, plant, desk, vdesk, flip, chair, text, pane, wall, floor },
   scene,
   level,
 ) {
@@ -70,41 +70,52 @@ export function district(
       }
       r(240, 164, 5, 6, '#ac5b63')
     }
-    desk(home ? 77 : 92, 97, 76, true)
-    chair(home ? 116 : 130, 128)
-    plant(43, 114)
-    if (!home) plant(441, 118)
     if (home) {
-      // A warm bedside lamp. Both ends of the bed remain accessible.
-      box(418, 108, 25, 24, '#bb795e', '#6b4050')
-      box(421, 117, 19, 10, '#915361')
-      r(428, 120, 5, 2, gold)
-      box(425, 107, 11, 5, '#e79c77')
-      r(429, 96, 3, 13, ink)
+      // Desk against the left wall, at a right angle to the window.
+      vdesk(28, 96, 64, [[30, 'right', true]])
+      chair(72, 140)
+      plant(116, 104)
+    } else {
+      desk(92, 97, 76, true)
+      chair(130, 128)
+      plant(43, 114)
+      plant(441, 118)
+    }
+    if (home) {
+      // Bed with its head against the right wall, out of the window row,
+      // with a view of the door. Bedside table and lamp at the head end.
+      box(428, 124, 25, 24, '#bb795e', '#6b4050')
+      box(431, 133, 19, 10, '#915361')
+      r(438, 136, 5, 2, gold)
+      box(435, 123, 11, 5, '#e79c77')
+      r(439, 112, 3, 13, ink)
       for (let j = 0; j < 5; j++)
-        r(425 - j, 90 + j * 2, 11 + j * 2, 2, j === 4 ? '#d58158' : '#ffe19a')
-      wall(418, 109, 25, 23)
-      for (const x of [364, 373]) {
-        r(x, 153, 6, 9, '#744652')
-        r(x, 153, 6, 5, '#efb96e')
+        r(435 - j, 106 + j * 2, 11 + j * 2, 2, j === 4 ? '#d58158' : '#ffe19a')
+      wall(428, 125, 25, 23)
+      for (const x of [414, 423]) {
+        r(x, 197, 6, 9, '#744652')
+        r(x, 197, 6, 5, '#efb96e')
       }
-      box(346, 107, 64, 35, '#9b615c', '#693e50')
-      box(348, 108, 60, 28, '#ffe6c8', '#d7ad98')
-      box(349, 110, 15, 23, white, '#edd3bd')
-      box(365, 108, 43, 29, '#529796', '#376c78')
-      r(366, 109, 5, 24, '#a5e5ce')
-      for (let x = 376; x < 406; x += 8) r(x, 111, 2, 21, '#73bcaf')
-      box(342, 102, 6, 40, '#b87860', '#704454')
-      box(407, 110, 5, 32, '#b87860', '#704454')
-      wall(339, 105, 76, 37)
-      box(81, 167, 46, 52, '#965c52', '#6b3f3a')
-      for (let x of [83, 105]) {
-        box(x, 171, 20, 42, '#ba785c', '#91504a')
-        r(x + 3, 174, 14, 32, '#aa664e')
+      flip(794, 48, () => {
+        box(346, 107, 64, 35, '#9b615c', '#693e50')
+        box(348, 108, 60, 28, '#ffe6c8', '#d7ad98')
+        box(349, 110, 15, 23, white, '#edd3bd')
+        box(365, 108, 43, 29, '#529796', '#376c78')
+        r(366, 109, 5, 24, '#a5e5ce')
+        for (let x = 376; x < 406; x += 8) r(x, 111, 2, 21, '#73bcaf')
+        box(342, 102, 6, 40, '#b87860', '#704454')
+        box(407, 110, 5, 32, '#b87860', '#704454')
+      })
+      wall(379, 153, 76, 37)
+      // Wardrobe against the left wall, below the desk.
+      box(33, 177, 46, 52, '#965c52', '#6b3f3a')
+      for (let x of [35, 57]) {
+        box(x, 181, 20, 42, '#ba785c', '#91504a')
+        r(x + 3, 184, 14, 32, '#aa664e')
       }
-      for (let x of [98, 107]) r(x, 189, 2, 6, gold)
-      box(78, 164, 52, 6, rose)
-      wall(78, 166, 52, 54)
+      for (let x of [50, 59]) r(x, 199, 2, 6, gold)
+      box(30, 174, 52, 6, rose)
+      wall(30, 176, 52, 54)
       // A low bookcase against the back wall.
       box(200, 70, 78, 26, '#87524c')
       for (let i = 0; i < Math.min(level + 4, 12); i++)

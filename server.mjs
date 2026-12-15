@@ -5,7 +5,7 @@ const html = readFileSync('dist/index.html')
 http
   .createServer((req, res) => {
     const clip =
-      /^\/(?:dist\/)?voices\/(\d+-(?:line|aftermath|task\d+)\.mp3)$/.exec(
+      /^\/(?:dist\/)?voices\/(\d+-(?:line|aftermath|task\d+)\.mp3|[a-z]+-\d+-[0-9a-f]{12}\.mp3)$/.exec(
         req.url,
       )
     if (clip) {

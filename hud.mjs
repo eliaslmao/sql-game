@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 mkdirSync('.test', { recursive: true })
 const ff = process.argv.includes('--firefox')
 const browser = ff
-  ? await firefox.launch()
-  : await chromium.launch({ channel: 'chrome' })
+  ? await firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } })
+  : await chromium.launch({ args: ['--mute-audio'], channel: 'chrome' })
 const p = await browser.newPage({ reducedMotion: 'reduce' })
 p.setDefaultTimeout(5000)
 const errors = []
@@ -42,6 +42,11 @@ try {
       const rect = (sel) => document.querySelector(sel).getBoundingClientRect()
       const c = rect('canvas'),
         out = []
+      // Show the errand tracker with its longest goal while measuring.
+      const errand = document.querySelector('#errand')
+      errand.hidden = false
+      errand.innerHTML =
+        '<b>✉ Funkstille</b><span>Bring die Gästeliste zu Tarek in Studio 12.</span>'
       const buttons = [...document.querySelectorAll('#dock button, #level')]
       for (const [i, el] of buttons.entries()) {
         const a = el.getBoundingClientRect()
@@ -74,6 +79,7 @@ try {
         if (el?.tagName !== 'CANVAS')
           out.push([x, y, el?.outerHTML.slice(0, 40)])
       }
+      errand.hidden = true
       return out
     })
     assert.deepEqual(problems, [], width + 'px ' + JSON.stringify(problems))
@@ -110,6 +116,7 @@ try {
         bounds('nav').right > bounds('canvas').right ||
         bounds('#quest').right > bounds('#crew').left ||
         bounds('#quest').left < bounds('#mini').right ||
+        bounds('#quest').left < bounds('#bag').right ||
         bounds('#energy').width < 20
       nodes.forEach((n, i) => (n.textContent = prev[i]))
       return out

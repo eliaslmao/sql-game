@@ -87,7 +87,74 @@ const themes = `0 Gäste filtern
 3 Parallele Sitzungen
 2 Merkzettel
 3 Generalprobe
-0 Premiere`.split('\n')
+0 Premiere
+1 Anomalien
+0 Integrität
+3 Funktionale Abhängigkeiten
+3 Schlüsselkandidaten
+0 Normalformen
+3 Verbundtreue und BCNF
+2 Relationenalgebra
+1 Übung Lieferliste
+0 Schritt für Schritt
+3 Vom Text zum ERM
+3 Chen-Notation
+3 Kardinalitäten
+3 ERM-Regeln
+3 Rekursiv und ternär
+0 Generalisierung
+1 Historische Daten
+3 Übung Raststätte
+0 Übung Pizzaservice
+3 Übung Musikverein
+3 Regel 1: Entitätsmengen
+0 Regel 3: Zwischentabellen
+3 Regel 4: einfach-komplex
+0 Regel 5: einfach-einfach
+0 Regel 6: Generalisierung
+1 Schema in Textform
+2 Übung Raststätte als Tabellen
+0 Tabellen als XML
+0 Wohlgeformtes XML
+0 Gültigkeit und DTD
+3 DTD und Häufigkeiten
+0 Pflichtattribute
+3 Attribute, Kinder und XSD
+0 Übung 1 · XML reparieren
+0 Übungen 2 und 3 · DTD
+1 Toprast · XML-Rechnung
+2 JSON aus Tabellen
+2 JSON-Datentypen und null
+2 Verschachteln oder verweisen
+1 JSON-Fehler und JSON gegen XML
+2 Übung JSON ohne Lösung
+0 XPath · Elemente und Text
+0 XPath · Filter und Attribute
+0 Elternknoten, count und sum
+3 XQuery · FLWOR
+0 XML in Oracle
+0 Zehn Pfade in company.xml
+1 Toprast · XPath
+3 XQuery · Abteilungsgröße
+1 XQuery · Filialenumsatz
+0 Vertikal und horizontal skalieren
+0 ACID und BASE
+3 CAP-Theorem bei einer Netzpartition
+0 Replikation und Sharding
+0 NoSQL-Kategorien
+0 MapReduce von Hand
+1 Vergleichstabelle SQL und NoSQL
+0 MongoDB: CRUD
+3 Filter, sort und limit
+0 Einbetten oder referenzieren
+1 InfluxDB anlegen und schreiben
+0 Tags, Fields und InfluxQL
+3 Der TIG-Stack
+1 Spickzettel statt Playground
+1 Übung InfluxDB ohne Lösung
+0 Merkzettel TP3 aus dem Kopf
+1 ERM in 30 Minuten auf Papier
+0 Generalprobe SQL ERM NF XML`.split('\n')
 export function theme(id) {
   const line = themes[id - 1]
   return { site: +line[0], name: line.slice(2) }
@@ -165,7 +232,12 @@ const bank = `1|buchung|{Am Schalter fehlt ein Ausdruck. Zeige gast und raum fü
 75|koffer|Erzeuge ix_ladung auf koffer für die Spalten {kg,fk_flug|fk_flug,nr} in genau dieser Reihenfolge.|CREATE INDEX ix_ladung ON koffer({kg,fk_flug|fk_flug,nr})
 77|konto|Die Transaktion läuft. Erhöhe Konto 2 um {4|7}, speichere die Marke sp1, setze den Saldo versehentlich auf 0, rolle zur Marke zurück und bestätige.|UPDATE konto SET saldo=saldo+{4|7} WHERE id=2; SAVEPOINT sp1; UPDATE konto SET saldo=0 WHERE id=2; ROLLBACK TO SAVEPOINT sp1; COMMIT
 85|buchung|Die Abendkasse sucht alle aktiven Gäste für Termin {11|12}. Liste gast und nr, aufsteigend nach nr.|SELECT gast,nr FROM buchung WHERE storno IS NULL AND termin={11|12} ORDER BY nr
-86|buchung|Zeige nr und gast für aktive Buchungen {mit|ohne} Platz. Sortiere aufsteigend nach nr.|SELECT nr,gast FROM buchung WHERE storno IS NULL AND platz IS {NOT NULL|NULL} ORDER BY nr`
+86|buchung|Zeige nr und gast für aktive Buchungen {mit|ohne} Platz. Sortiere aufsteigend nach nr.|SELECT nr,gast FROM buchung WHERE storno IS NULL AND platz IS {NOT NULL|NULL} ORDER BY nr
+87|festival|{Wie viele Zeilen müsste Ari ändern, wenn der Nachtzug teurer wird? Zähle sie.|Wie viele Zeilen müsste Ari ändern, wenn das Regenkino teurer wird? Zähle sie.}|SELECT COUNT(*) FROM festival WHERE film='{Nachtzug|Regenkino}'
+89|festival|{Prüfe film → saal. Zeige jeden Film mit der Zahl seiner verschiedenen Säle.|Prüfe gast → telefon. Zeige jeden Gast mit der Zahl seiner verschiedenen Telefonnummern.}|SELECT {film,COUNT(DISTINCT saal) FROM festival GROUP BY film|gast,COUNT(DISTINCT telefon) FROM festival GROUP BY gast}
+93|saal film|{Übersetze π titel (σ preis < 8 (film)) in SQL.|Übersetze π name (σ plaetze > 30 (saal)) in SQL.}|SELECT DISTINCT {titel FROM film WHERE preis<8|name FROM saal WHERE plaetze>30}
+94|lieferung|{Prüfe lieferant → telefon. Zeige jeden Lieferanten mit der Zahl seiner Telefonnummern.|Prüfe produkt → sorte. Zeige jedes Produkt mit der Zahl seiner Sorten.}|SELECT {lieferant,COUNT(DISTINCT telefon) FROM lieferung GROUP BY lieferant|produkt,COUNT(DISTINCT sorte) FROM lieferung GROUP BY produkt}
+95|dienst|{Zeige jede Schicht mit ihrer Station genau einmal.|Zeige jeden Helfer mit seinem Namen genau einmal.}|SELECT DISTINCT {schicht,station|helfer,name} FROM dienst`
 const quiz = `48|Welche Tabelle entfernst du zuerst, wenn zeile auf bon verweist und die Schlüssel bestehen bleiben?|zeile|bon|Die Reihenfolge ist egal
 48|Welche Oracle-Klausel entfernt beim DROP auch verweisende Fremdschlüssel?|CASCADE CONSTRAINTS|ON DELETE CASCADE|SET NULL
 66|Die Sicht zählt Gäste pro Raum. Kannst du den Zähler direkt überschreiben?|Nein, es ist ein Aggregat|Ja, mit UPDATE|Ja, wenn der Zähler positiv ist
@@ -191,7 +263,131 @@ const quiz = `48|Welche Tabelle entfernst du zuerst, wenn zeile auf bon verweist
 83|A ändert 30 auf 40 ohne Commit. B liest unter READ COMMITTED. Was sieht B?|30|40|B wartet zwingend
 83|A ändert 30 auf 40 und bestätigt. B startet danach eine neue Abfrage unter READ COMMITTED. Was sieht B?|40|30|B muss erst COMMIT ausführen
 84|Welcher Operator entfernt in Oracle alle Werte der zweiten Menge aus der ersten?|MINUS|INTERSECT|UNION
-84|Wie testest du eine Datumsumwandlung ohne Fachtabelle in Oracle?|SELECT TO_DATE('2026','YYYY') FROM dual|SELECT DATE FROM today|SELECT TO_CHAR FROM empty`
+84|Wie testest du eine Datumsumwandlung ohne Fachtabelle in Oracle?|SELECT TO_DATE('2026','YYYY') FROM dual|SELECT DATE FROM today|SELECT TO_CHAR FROM empty
+88|Ein Gast steht zweimal mit derselben Nummer in der Kartei. Welche Integrität fehlt?|Entity-Integrität|Referentielle Integrität|Semantische Integrität
+88|Ein Ticket nennt den Saal Dach, den es in der Saaltabelle nicht gibt. Welche Integrität fehlt?|Referentielle Integrität|Entity-Integrität|Ablaufintegrität
+90|Welche Menge ist ein Schlüsselkandidat von Festival(gast, telefon, film, preis, saal, plaetze, karten)?|{gast, film}|{gast, film, telefon}|{film, saal}
+90|Was ist {gast}+ in Festival mit gast → telefon und gast, film → karten?|{gast, telefon}|{gast}|{gast, telefon, karten}
+91|Eine Tabelle hat den Schlüssel {gast, film} und die FD gast → telefon. Welche Normalform ist verletzt?|Die 2NF|Die 1NF|Nur die BCNF
+91|Eine Tabelle hat den Schlüssel film und die FDs film → saal und saal → plaetze. Welche Normalform ist verletzt?|Die 3NF|Die 2NF|Die 1NF
+92|teil_a(gast, saal) und teil_b(saal, film): Warum erfindet ihr Verbund Buchungen?|saal ist in keinem der beiden Teile Schlüssel.|Weil MINUS in der Abfrage fehlt.|Weil gast in beiden Teilen vorkommt.
+92|Welche Aussage über die BCNF stimmt?|Eine BCNF-Zerlegung ist verbundtreu, aber nicht immer abhängigkeitstreu.|Jede Tabelle in der 3NF ist auch in der BCNF.|Die BCNF erlaubt transitive Abhängigkeiten.
+96|„Ein Verein hat Mitglieder. Jedes Mitglied hat eine Nummer.“ Was wird die Nummer?|Ein Attribut von Mitglied|Eine Entitätsmenge|Eine Beziehungsmenge
+96|Welches Wort aus „Ein Arzt behandelt Patienten“ wird eine Beziehungsmenge?|behandelt|Arzt|Patienten
+97|Welche Form hat im ERM nach Chen eine Beziehungsmenge?|Raute|Rechteck|Oval
+97|Woran erkennst du ein Schlüsselattribut im ERM?|Sein Name ist unterstrichen.|Es ist ein Rechteck.|Es hängt an einer Raute.
+98|Neben Abteilung steht 1, neben Mitarbeiter m. Wie viele Abteilungen hat ein Mitarbeiter?|Genau eine|Keine oder eine|Mindestens eine
+98|Welcher Buchstabe heißt „beliebig viele, auch keins“?|cm|m|c
+99|Was ist im ERM erlaubt?|Ein Attribut an einer Beziehungsmenge|Eine Linie zwischen zwei Rechtecken|Eine Linie zwischen zwei Rauten
+99|Zwischen Kunde und Pizza fehlt etwas. Was setzt du ein?|Eine Raute wie „bestellt“|Ein Oval wie „bestellt“|Ein zweites Rechteck
+100|Mitarbeiter ist Vorgesetzter von Mitarbeiter. Wie heißt diese Art von Beziehung?|Rekursiv|Ternär|Generalisierung
+100|Lehrer unterrichtet Fach in Klasse. Wie viele Linien hat die Raute?|Drei|Zwei|Sechs
+101|Jedes Fahrzeug ist PKW oder LKW, nie beides und nie keins davon. Wie ist die Generalisierung?|Disjunkt und vollständig|Überlappend und vollständig|Disjunkt und unvollständig
+101|Wo steht ein Attribut, das alle Spezialisierungen haben?|Bei der Obermenge|Bei jeder Spezialisierung|An der Raute
+102|Ein Produkt wird teurer. Welcher Preis darf sich auf alten Rechnungen nicht ändern?|Der Preis zum Rechnungszeitpunkt|Der aktuelle Produktpreis|Keiner, alles wird neu berechnet
+102|Wie bleibt ein ausgeschiedener Mitarbeiter auf alten Rechnungen sichtbar?|Er bleibt gespeichert und bekommt ein Austrittsdatum.|Er wird gelöscht.|Seine Rechnungen werden gelöscht.
+103|Wo steht die Menge eines Produkts auf einer Rechnung?|An der Beziehung zwischen Rechnung und Produkt|Bei Produkt|Bei Rechnung
+103|Was zeichnest du bei einer ERM-Angabe zuerst?|Die Entitätsmengen als Rechtecke|Alle Attribute|Die Kardinalitäten
+104|Ein Fahrer liefert beliebig viele Bestellungen aus, neue Fahrer noch keine. Was steht neben Bestellung?|cm|m|c
+104|Kunden werden erst bei ihrer ersten Bestellung gespeichert. Was steht bei „gibt auf“ neben Bestellung?|m|cm|1
+105|Nur aktive Musiker spielen bei Konzerten. Woran hängt die Beziehung „tritt auf“?|An Musiker|An Mitglied|An Unterstützer
+105|Jedes Mitglied ist Musiker oder Unterstützer, nie beides. Wie ist die Generalisierung?|Disjunkt und vollständig|Überlappend und vollständig|Disjunkt und unvollständig
+106|Eine Entitätsmenge hat kein eindeutiges Attribut. Was bekommt ihre Tabelle?|Eine neue ID als Primärschlüssel|Keinen Primärschlüssel|Den Namen als Primärschlüssel
+106|Aus wie vielen Kästen werden nach Regel 1 Tabellen?|Aus allen|Nur aus Kästen mit Schlüssel|Nur aus Kästen mit Raute
+107|Student (m) besucht (cm) Kurs. Was wird aus besucht?|Eine Tabelle mit beiden Fremdschlüsseln als Primärschlüssel|Ein Fremdschlüssel in student|Ein Fremdschlüssel in kurs
+107|Wo speicherst du die Note, die ein Student in einem Kurs bekommt?|In der Zwischentabelle|In student|In kurs
+108|Abteilung (1) arbeitet in (m) Mitarbeiter. Wohin kommt der Fremdschlüssel?|In mitarbeiter|In abteilung|In eine eigene Tabelle
+108|Neben Abteilung steht 1. Was bekommt fk_abteilung in mitarbeiter?|NOT NULL|UNIQUE|Nichts, die Spalte darf leer bleiben
+109|Saal (1) betreut (c) Saalwart. In welche Tabelle kommt der Fremdschlüssel?|In saalwart|In saal|In eine eigene Tabelle
+109|Welche Regel verhindert, dass ein Saal zwei Saalwarte hat?|UNIQUE auf fk_saal|NOT NULL auf fk_saal|PRIMARY KEY auf name
+110|PKW ist ein Fahrzeug. Was ist der Primärschlüssel von pkw?|Der Schlüssel von fahrzeug, zugleich Fremdschlüssel|Eine neue ID|Die Zahl der Sitzplätze
+110|Wo steht ein Attribut, das alle Fahrzeuge haben?|Nur in fahrzeug|In pkw und lkw|In allen drei Tabellen
+111|Wie markierst du in der Textform einen Fremdschlüssel?|Mit #|Mit Unterstrichen|Mit Klammern
+111|Wie sieht ein Schlüssel aus, der zugleich Fremdschlüssel ist?|_#gast_|#gast|gast_#
+112|Rechnung (cm) enthält (m) Produkt. Wie viele Tabellen entstehen aus den beiden Kästen und der Raute?|Drei|Zwei|Eine
+112|Wo steht der Einzelpreis zum Rechnungszeitpunkt?|In der Zwischentabelle position|In produkt|In rechnung
+113|Was umschließt alle Abteilungen einer Firma in einer XML-Datei?|Eine gemeinsame Wurzel|Ein Endtag pro Datei ohne Starttag|Ein Attribut pro Person
+113|Was verbindet die Zeile einer Person mit der richtigen Abteilung?|fk_department|Der Vorname|Die Zeilennummer
+114|Wie schreibt man ein einzelnes & in normalem XML-Text?|&amp;|&and;|&&
+114|Welches Endtag schließt <Film>?|</Film>|</film>|<Film/>
+115|Eine Datei erfüllt die XML-Syntax, verletzt aber die DTD. Was ist sie?|Nur wohlgeformt|Gültig|Kein XML
+115|Was prüft die DTD bei (titel,jahr)?|Die Reihenfolge|Das Erscheinungsdatum im Kino|Die Rechtschreibung
+116|Wie oft darf jahr? vorkommen?|Null- oder einmal|Genau einmal|Mindestens einmal
+116|Welche Schreibweise für tag erlaubt auch null und drei Vorkommen?|tag*|tag+|tag?
+117|Was verlangt #REQUIRED?|Das Attribut muss vorhanden sein|Das Element muss leer sein|Nur Zahlen sind erlaubt
+117|Was trennt Werte in einer DTD-Wertliste?|Ein senkrechter Strich|Ein Komma|Ein Schrägstrich
+118|Wie speicherst du mehrere Regienamen mit Unterfeldern?|Als wiederholte Kinder|Als gleichnamige Attribute|Als Endtags
+118|Welche Sprache kennt eigene Datentypen für Zahlen und Datumswerte?|XSD|DTD|CSV
+119|Was fehlt bei <a><b></a>?|Ein Endtag für b vor dem für a|Ein drittes Starttag|Ein Attribut
+119|Wie schreibst du ein leeres Element pause kurz?|<pause/>|</pause>|<pause>
+120|Was bedeutet das Plus hinter einer geklammerten Auswahl?|Mindestens eine Wahl|Genau zwei verschiedene Kinder|Eine optionale Gruppe
+120|Welche Deklaration beschreibt Attribute?|ATTLIST|ELEMENT|DOCTYPE
+121|Wo findest du den damaligen Preis einer verkauften Ware?|In der Rechnungsposition|In der aktuellen Preisliste|Im Tagesdatum
+121|Was kann trotz gültiger DTD bei einer Rechnung falsch sein?|Der berechnete Betrag|Ein fehlendes Pflichtattribut|Ein offenes Starttag
+122|Welche Klammern umschließen ein JSON-Objekt?|Geschweifte { }|Eckige [ ]|Runde ( )
+122|Wie stehen Schlüssel in JSON?|In doppelten Anführungszeichen|In einfachen Anführungszeichen|Ohne Anführungszeichen
+123|Wie schreibst du einen fehlenden Wert in JSON?|null|"null"|""
+123|Welcher Typ fehlt in JSON?|Datum|Wahrheitswert|Array
+124|Dieselbe Vorstellung steht auf hundert Tickets. Was passt?|Verweis mit der nr|Die Vorstellung in jedes Ticket kopieren|Alle Tickets in die Vorstellung schreiben
+124|Wann lohnt sich Verschachteln?|Wenn die Teile nur zu einem Objekt gehören und zusammen gelesen werden|Wenn dieselben Daten an vielen Stellen vorkommen|Wenn sich die Daten oft ändern
+125|Was ist an {"a": 1,} falsch?|Das Komma nach dem letzten Eintrag|Die Zahl ohne Anführungszeichen|Die geschweiften Klammern
+125|Was kann XML, was JSON nicht kann?|Mit DTD oder XSD geprüft werden|Zahlen speichern|Listen speichern
+126|Was bedeutet "filme": [] beim Dach?|Dort läuft bekannt kein Film|Es ist unbekannt, was dort läuft|Die Datei ist kaputt
+126|Was prüft JSONLint zuerst?|Die Syntax|Ob die Werte stimmen|Ob die App läuft
+127|Welcher Pfad liefert die Titel als Textknoten?|//film/titel/text()|//film/titel|//film/@titel
+127|Was bedeutet //film am Anfang?|Suche film auf allen Ebenen|Nur das Wurzelelement film|Zwei Schritte hoch
+128|Wo beginnt die Positionszählung in XPath?|Bei 1|Bei 0|Bei −1
+128|Was wählt @nr?|Ein Attribut|Ein Kindelement|Den Elternknoten
+129|Wohin führt .. vom Termin aus?|Zum Elternknoten|Zum ersten Kind|Zum nächsten Termin
+129|Welche Funktion addiert Zahlenwerte?|sum()|count()|text()
+130|Was bindet einen Zwischenwert in FLWOR?|let mit :=|where mit =|order by
+130|Wo entsteht die Ausgabe in FLWOR?|return|where|in
+131|Was erzeugt ein einzelnes XML-Element?|XMLELEMENT|XMLAGG|COUNT
+131|Was bündelt XML-Fragmente mehrerer Zeilen?|XMLAGG|XMLTYPE|SUM
+132|Was liefert //department/name?|Namenselemente der Abteilungen|Namen aller Beschäftigten|Nur Attribute
+132|Was liefert (//employee)[1]?|Die erste Person im Dokument|Eine Person je Abteilung|Die letzte Person
+133|Welcher Pfad liest das Attribut ort der Elternfiliale vom Bon aus?|../@ort|@ort|../ort
+133|Welche Werte fließen in sum(//bon/betrag) ein?|Alle Beträge, auch gleiche|Nur verschiedene Beträge|Die Bonnummern
+134|Wie bleibt eine leere Abteilung beim Zählen erhalten?|Über department laufen|Über employee laufen|Leere Abteilungen herausfiltern
+134|Welcher Ausdruck zählt nur die direkten employee-Kinder von $d?|count($d/employee)|count(//employee)|sum($d/employee)
+135|Welche Sortierung beginnt mit dem höchsten Umsatz?|order by $u descending|order by $u ascending|where $u > 0
+135|Wann greift where $u > 0?|Nach der Bindung von $u und vor der Ausgabe|Erst nach return|Vor der Berechnung von $u
+136|Was ist horizontale Skalierung?|Mehr Rechner teilen sich die Arbeit|Ein Rechner wird stärker|Die Tabelle wird breiter
+136|Warum skaliert eine relationale DB schwer horizontal?|Joins und ACID brauchen Absprachen zwischen Rechnern|SQL läuft nur auf Windows|Tabellen haben keine Schlüssel
+137|Wofür steht das E in BASE?|Eventual consistency|Error free|Encrypted
+137|Was verspricht ACID nach dem Commit?|Alle sehen sofort denselben Stand|Die Kopien gleichen sich später an|Das System antwortet immer
+138|Was muss ein System bei einer Netzpartition aufgeben?|Konsistenz oder Verfügbarkeit|Partitionstoleranz und Konsistenz|Nichts
+138|Ein Terminal zeigt bei Störung „Bitte warten“. Was wählt es?|CP|AP|CA
+139|Wer darf bei Master-Slave schreiben?|Nur der Master|Alle Rechner|Nur die Slaves
+139|Was macht Sharding?|Es teilt die Daten auf mehrere Rechner auf|Es kopiert alle Daten|Es verschlüsselt die Daten
+140|Zu welcher Art gehört MongoDB?|Dokument|Graph|Key-Value
+140|Welche Art passt zu „Wer kennt wen?“|Graph|Wide Column|Key-Value
+141|Was gibt Map für „rot blau rot“ aus?|(rot, 1), (blau, 1), (rot, 1)|(rot, 2), (blau, 1)|(rot blau rot, 1)
+141|Welcher SQL-Teil entspricht Gruppieren und Reduce?|GROUP BY mit COUNT|WHERE|ORDER BY
+142|Was gilt typisch für NoSQL?|Jeder Datensatz darf andere Felder haben|Ein festes Schema vor dem ersten Datensatz|Eine genormte Abfragesprache
+142|Wie wächst eine relationale DB meist?|Durch einen stärkeren Rechner|Durch Sharding ohne Aufwand|Gar nicht
+143|Was zeigt db.feedback.find({}, {gast: 1, _id: 0})?|Von allen Dokumenten nur gast|Nur das erste Dokument|Alle Felder außer gast
+143|Welche Änderung setzt bei einem Dokument nur das Feld antwort?|{$set: {antwort: 'Danke'}}|{antwort: 'Danke'}|{set: {antwort: 'Danke'}}
+144|Welcher Filter findet Feedbacks mit mehr als 3 Sternen?|{sterne: {$gt: 3}}|{sterne: {$gte: 3}}|{sterne > 3}
+144|Was macht .sort({sterne: -1}).limit(1)?|Es liefert das Dokument mit den meisten Sternen|Es liefert das mit den wenigsten Sternen|Es löscht alle bis auf eines
+145|Kommentare werden fast immer zusammen mit ihrem Film gelesen. Was passt?|Einbetten in das Film-Dokument|Eine eigene Sammlung pro Kommentar|Jeden Kommentar in jeden Film kopieren
+145|Wie greifst du auf die Sterne im eingebetteten Feedback zu?|'feedback.sterne'|feedback->sterne|feedback[sterne]
+146|Welcher Befehl wählt in InfluxDB eine Datenbank aus?|USE kuehlung|SELECT DATABASE kuehlung|OPEN kuehlung
+146|Was nimmt InfluxDB, wenn im Line Protocol der Zeitstempel fehlt?|Die aktuelle Zeit|Mitternacht|Gar nichts, der Punkt wird abgelehnt
+147|Was ist in temperatur,raum=kuehlraum wert=7.5 der Tag?|raum=kuehlraum|wert=7.5|temperatur
+147|Wonach kannst du in InfluxQL mit GROUP BY gruppieren?|Nach Tags oder Zeitabschnitten|Nach jedem Field|Nur nach dem Measurement
+148|Welches Werkzeug im TIG-Stack speichert die Zeitreihen?|InfluxDB|Telegraf|Grafana
+148|Welches Werkzeug zeigt Kurven und Alarme?|Grafana|Telegraf|InfluxDB
+149|Wie fügst du zwei Dokumente mit einem Befehl ein?|insertMany([{…}, {…}])|insertOne({…}, {…})|insertTwo({…})
+149|Was findet {text: {$exists: false}}?|Dokumente ohne Feld text|Dokumente mit leerem Text|Gar nichts
+150|Wie sortierst du in InfluxQL die neuesten Werte zuerst?|ORDER BY time DESC|ORDER BY wert DESC|SORT time -1
+150|Wohin schreibt Telegraf mit [[outputs.influxdb]]?|In eine Datenbank von InfluxDB|In ein Grafana-Dashboard|In den Sensor
+151|Was bedeutet cm in der Chen-Notation?|Beliebig viele, auch keins|Genau eins|Eins oder mehrere
+151|Wofür steht #PCDATA in einer DTD?|Text im Element|Ein Pflichtattribut|Ein Kindelement
+152|Wo steht die Menge bei Toprast?|An der Beziehung Bon–Produkt|Beim Produkt|Beim Bon
+152|Was zeichnest du unter Zeitdruck zuerst?|Die Entitätsmengen als Kästen|Die Attribute|Die Buchstaben an den Linien
+153|Welche Joins brauchst du, damit kein Saal fehlt?|LEFT JOINs ab saal|INNER JOINs|Nur einen CROSS JOIN
+153|Welches Attribut gehört in jeden Schlüssel?|Eines, das auf keiner rechten Seite steht|Das längste|Eines, das auf jeder linken Seite steht`
 
 const templates = new Map()
 for (const row of bank.split('\n')) {

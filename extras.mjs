@@ -5,9 +5,10 @@ import { routes, places } from './hunt.js'
 import { board } from './breaks.js'
 import assert from 'node:assert/strict'
 import { theme } from './errands.js'
-import { arrive, skipTalk } from './path-test.mjs'
+import { arrive, skipTalk, press } from './path-test.mjs'
 mkdirSync('.test', { recursive: true })
 const browser = await chromium.launch({
+  args: ['--mute-audio'],
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
 })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -71,17 +72,16 @@ try {
   // Clues are reached on foot now, so give the walk some time.
   page.setDefaultTimeout(20000)
   for (const [i, r] of routes.entries()) {
-    await click('menu')
-    await click('hunt')
+    await press(page, 'hunt')
     await click('trail-' + i)
     await click('close')
     for (const p of [
       places[r[2]],
       places[r[4]],
       [
-        [263, 145],
-        [92, 115],
-        [399, 102],
+        [263, 110],
+        [84, 104],
+        [408, 136],
         [361, 215],
       ][r[6]],
     ]) {
@@ -93,8 +93,13 @@ try {
   console.log('10 routes OK')
   page.setDefaultTimeout(7500)
   for (let k = 0; k < 6; k++) {
-    await click('menu')
-    await click('arcade')
+    await press(page, 'arcade')
+    if (!k) {
+      // The cabinet lists all six games with their level count.
+      assert.equal(await page.locator('.cabinet .cart').count(), 6)
+      assert.match(await page.innerText('.cart >> nth=0'), /LEVEL \d+ \/ 20/)
+      await snap('arcade')
+    }
     await click('fun-list-' + k)
     await click('fun-start-0')
     await snap('puzzle' + k)
@@ -108,6 +113,8 @@ try {
         await page.waitForTimeout(b.tone().length * 540 + 400)
       if (b.solved()) break
     }
+    await page.waitForSelector('.crt .win')
+    if (!k) await snap('arcade-win')
     await click('close')
     assert.equal((await saved()).side['board' + k + '-0'], true)
   }

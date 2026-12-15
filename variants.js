@@ -1,3 +1,4 @@
+import { first } from './act-messwerte.js'
 // Independent alternatives and realistic mistakes for the grading suite.
 const alternatives = {
   1: 'select b.gast,b.termin,b.raum from buchung b where 417=b.nr',
@@ -90,8 +91,417 @@ const errors = {
   77: 'ROLLBACK TO SAVEPOINT sp1;',
   82: 'ROLLBACK TO test;',
 }
+// Act III: [equivalent answer, typical mistake] per step. Choice steps use the default.
+const act3 = {
+  87: [
+    [
+      'select film, count(distinct preis) from festival group by film having count(distinct preis) >= 2',
+      'SELECT film, COUNT(preis) FROM festival GROUP BY film HAVING COUNT(preis) > 1',
+    ],
+    [
+      "UPDATE festival SET preis = 9 WHERE film IN ('Nachtzug');",
+      "UPDATE festival SET preis = 9 WHERE gast = 'Sami Kurz' AND film = 'Nachtzug'",
+    ],
+    [
+      "DELETE FROM festival WHERE film = 'Kurzfilmnacht' AND gast = 'Ben Mayer';",
+      "DELETE FROM festival WHERE gast = 'Ben Mayer'",
+    ],
+  ],
+  88: [
+    [
+      'SELECT gast, film, COUNT(*) FROM festival GROUP BY film, gast HAVING COUNT(*) >= 2',
+      'SELECT gast, film, COUNT(*) FROM festival GROUP BY gast, film',
+    ],
+  ],
+  89: [
+    [
+      'SELECT f.saal, COUNT(DISTINCT f.plaetze) FROM festival f GROUP BY f.saal',
+      'SELECT saal, COUNT(plaetze) FROM festival GROUP BY saal',
+    ],
+    [
+      'SELECT telefon, COUNT(DISTINCT gast) FROM festival GROUP BY telefon HAVING COUNT(DISTINCT gast) >= 2',
+      'SELECT telefon, COUNT(gast) FROM festival GROUP BY telefon HAVING COUNT(gast) > 1',
+    ],
+  ],
+  90: [
+    ['film preis saal plaetze', '{film, preis, saal}'],
+    ['{film, gast}', '{gast, film, telefon}'],
+    ['{beginn, film}\n{beginn, saal}', '{saal, beginn}'],
+  ],
+  91: [
+    undefined,
+    undefined,
+    [
+      'create table saal (name VARCHAR2(20), plaetze NUMBER, CONSTRAINT pk_saal PRIMARY KEY (name)); create table film (titel VARCHAR2(40) PRIMARY KEY, preis NUMBER, fk_saal VARCHAR2(20), CONSTRAINT fk_film_saal FOREIGN KEY (fk_saal) REFERENCES saal(name)); insert into saal (name, plaetze) select distinct saal, plaetze from festival; insert into film (titel, preis, fk_saal) select distinct film, preis, saal from festival;',
+      'CREATE TABLE saal (name VARCHAR2(20) PRIMARY KEY, plaetze NUMBER); CREATE TABLE film (titel VARCHAR2(40) PRIMARY KEY, preis NUMBER, fk_saal VARCHAR2(20)); INSERT INTO saal SELECT DISTINCT saal, plaetze FROM festival; INSERT INTO film SELECT DISTINCT film, preis, saal FROM festival',
+    ],
+    [
+      'CREATE TABLE gast (name VARCHAR2(40), telefon VARCHAR2(20), CONSTRAINT pk_gast PRIMARY KEY (name)); CREATE TABLE ticket (fk_gast VARCHAR2(40), fk_film VARCHAR2(40), karten NUMBER, CONSTRAINT pk_ticket PRIMARY KEY (fk_gast, fk_film), CONSTRAINT fk_ticket_gast FOREIGN KEY (fk_gast) REFERENCES gast(name), CONSTRAINT fk_ticket_film FOREIGN KEY (fk_film) REFERENCES film(titel)); INSERT INTO gast SELECT DISTINCT gast, telefon FROM festival; INSERT INTO ticket (fk_gast, fk_film, karten) SELECT DISTINCT gast, film, karten FROM festival;',
+      'CREATE TABLE gast (name VARCHAR2(40) PRIMARY KEY, telefon VARCHAR2(20)); CREATE TABLE ticket (fk_gast VARCHAR2(40) REFERENCES gast(name), fk_film VARCHAR2(40) REFERENCES film(titel), karten NUMBER, PRIMARY KEY (fk_gast, fk_film)); INSERT INTO gast SELECT DISTINCT gast, telefon FROM festival; INSERT INTO ticket SELECT gast, film, karten FROM festival',
+    ],
+  ],
+  92: [
+    [
+      'SELECT x.gast, y.film FROM teil_a x, teil_b y WHERE x.saal = y.saal MINUS SELECT f.gast, f.film FROM festival f',
+      'SELECT a.gast, b.film FROM teil_a a JOIN teil_b b ON a.saal = b.saal',
+    ],
+  ],
+  93: [
+    [
+      'SELECT titel, preis, fk_saal FROM film WHERE NOT preis <= 7',
+      'SELECT * FROM film WHERE preis >= 7',
+    ],
+    ['SELECT fk_saal FROM film GROUP BY fk_saal', 'SELECT fk_saal FROM film'],
+    [
+      'SELECT DISTINCT titel, plaetze FROM film, saal WHERE fk_saal = name AND plaetze < 100',
+      'SELECT DISTINCT f.titel, s.plaetze FROM film f JOIN saal s ON f.fk_saal = s.name',
+    ],
+  ],
+  94: [
+    ['{produkt, datum, lieferant}', '{datum, lieferant}'],
+    undefined,
+    undefined,
+    [
+      'SELECT DISTINCT l.produkt, l.sorte FROM lieferung l WHERE EXISTS (SELECT 1 FROM lieferung x WHERE x.produkt = l.produkt AND x.sorte <> l.sorte)',
+      'SELECT produkt, COUNT(DISTINCT sorte) FROM lieferung GROUP BY produkt HAVING COUNT(DISTINCT sorte) > 1',
+    ],
+  ],
+  95: [
+    ['schicht, station, leitung', '{schicht, station}'],
+    undefined,
+    [
+      'create table station as select station, leitung from dienst group by station, leitung;',
+      'CREATE TABLE station AS SELECT station, leitung FROM dienst',
+    ],
+  ],
+  102: [
+    [
+      'SELECT f.gast, f.film, f.preis, m.preis FROM film m JOIN festival f ON m.titel = f.film WHERE m.preis > f.preis',
+      'SELECT f.gast, f.film, f.preis, m.preis FROM festival f JOIN film m ON f.film = m.titel WHERE f.preis <= m.preis',
+    ],
+  ],
+  106: [
+    undefined,
+    [
+      'create table saal (name VARCHAR2(20), plaetze NUMBER, CONSTRAINT pk_saal PRIMARY KEY (name)); create table film (titel VARCHAR2(40) NOT NULL PRIMARY KEY, dauer NUMBER);',
+      'CREATE TABLE saal (name VARCHAR2(20), plaetze NUMBER); CREATE TABLE film (titel VARCHAR2(40) PRIMARY KEY, dauer NUMBER)',
+    ],
+    [
+      'CREATE TABLE saalwart (id NUMBER, name VARCHAR2(40) NOT NULL, telefon VARCHAR2(20), PRIMARY KEY (id));',
+      'CREATE TABLE saalwart (name VARCHAR2(40) PRIMARY KEY, telefon VARCHAR2(20))',
+    ],
+  ],
+  107: [
+    undefined,
+    [
+      'CREATE TABLE ticket (fk_gast NUMBER, fk_vorstellung NUMBER, preis NUMBER, CONSTRAINT pk_ticket PRIMARY KEY (fk_gast, fk_vorstellung), CONSTRAINT fk_ticket_gast FOREIGN KEY (fk_gast) REFERENCES gast(id), CONSTRAINT fk_ticket_vorstellung FOREIGN KEY (fk_vorstellung) REFERENCES vorstellung(nr))',
+      'CREATE TABLE ticket (fk_gast NUMBER PRIMARY KEY REFERENCES gast(id), fk_vorstellung NUMBER REFERENCES vorstellung(nr), preis NUMBER)',
+    ],
+    [
+      'SELECT g.name, COUNT(t.fk_vorstellung) FROM ticket t JOIN gast g ON g.id = t.fk_gast GROUP BY g.id, g.name HAVING COUNT(*) >= 2',
+      'SELECT g.name, COUNT(*) FROM gast g JOIN ticket t ON t.fk_gast = g.id GROUP BY g.name HAVING COUNT(*) > 1',
+    ],
+  ],
+  108: [
+    undefined,
+    [
+      'CREATE TABLE film (titel VARCHAR2(40), dauer NUMBER, fk_saal VARCHAR2(20) NOT NULL, ab DATE, PRIMARY KEY (titel), FOREIGN KEY (fk_saal) REFERENCES saal(name));',
+      'CREATE TABLE film (titel VARCHAR2(40) PRIMARY KEY, dauer NUMBER, fk_saal VARCHAR2(20) REFERENCES saal(name), ab DATE)',
+    ],
+    [
+      'CREATE TABLE helfer (id NUMBER, name VARCHAR2(40), fk_leitung NUMBER, CONSTRAINT pk_helfer PRIMARY KEY (id), CONSTRAINT fk_helfer_leitung FOREIGN KEY (fk_leitung) REFERENCES helfer(id))',
+      'CREATE TABLE helfer (id NUMBER PRIMARY KEY, name VARCHAR2(40), fk_leitung NUMBER NOT NULL REFERENCES helfer(id))',
+    ],
+  ],
+  109: [
+    undefined,
+    [
+      'CREATE TABLE saalwart (id NUMBER PRIMARY KEY, name VARCHAR2(40) NOT NULL, fk_saal VARCHAR2(20) NOT NULL REFERENCES saal(name), CONSTRAINT uq_saalwart_saal UNIQUE (fk_saal))',
+      'CREATE TABLE saalwart (id NUMBER PRIMARY KEY, name VARCHAR2(40) NOT NULL, fk_saal VARCHAR2(20) NOT NULL REFERENCES saal(name))',
+    ],
+    [
+      'SELECT name FROM saal WHERE name NOT IN (SELECT fk_saal FROM saalwart)',
+      'SELECT s.name FROM saal s JOIN saalwart w ON w.fk_saal = s.name WHERE w.id IS NULL',
+    ],
+  ],
+  110: [
+    undefined,
+    [
+      'CREATE TABLE presse (fk_gast NUMBER, ausweis VARCHAR2(20), PRIMARY KEY (fk_gast), FOREIGN KEY (fk_gast) REFERENCES gast(id)); CREATE TABLE crew (fk_gast NUMBER, abteilung VARCHAR2(20), PRIMARY KEY (fk_gast), FOREIGN KEY (fk_gast) REFERENCES gast(id));',
+      'CREATE TABLE presse (fk_gast NUMBER REFERENCES gast(id), ausweis VARCHAR2(20)); CREATE TABLE crew (fk_gast NUMBER REFERENCES gast(id), abteilung VARCHAR2(20))',
+    ],
+    [
+      'SELECT g.name, p.ausweis FROM presse p, gast g WHERE g.id = p.fk_gast ORDER BY 1',
+      'SELECT g.name, p.ausweis FROM gast g JOIN presse p ON p.fk_gast = g.id ORDER BY p.ausweis',
+    ],
+  ],
+  111: [
+    [
+      'film (_TITEL_, Dauer, #fk_saal, ab), saal (_name_, plaetze)',
+      'Saal (_name_, plaetze, #film)\nFilm (_titel_, dauer, ab)',
+    ],
+    [
+      'Ticket (preis, _#fk_vorstellung_, _#fk_gast_); Vorstellung (_nr_, beginn, #zeigt_film); Gast (_id_, name)',
+      'Gast (_id_, name)\nVorstellung (_nr_, beginn, #film)\nTicket (_#gast_, #vorstellung, preis)',
+    ],
+    [
+      'Publikum (_#fk_gast_, ticketnr)\nCrew (_#fk_gast_, abteilung)\nPresse (#_gast_, ausweis)\nGast (_id_, name)',
+      'Gast (_id_, name)\nPresse (_id_, name, ausweis)\nCrew (_id_, name, abteilung)\nPublikum (_id_, name, ticketnr)',
+    ],
+  ],
+  112: [
+    [
+      'Raststätte (_Nr_, Ort)\nPosition (_#rechnung_, _#produkt_, menge, einzelpreis, steuersatz)\nProdukt (_nr_, bezeichnung, preis, steuersatz)\nRechnung (_nr_, datum, #ausgestellt_von_mitarbeiter)\nMitarbeiter (_personalnr_, name, austritt, #arbeitet_in_raststaette)',
+      'Raststaette (_nr_, ort)\nMitarbeiter (_personalnr_, name, austritt, #raststaette)\nRechnung (_nr_, datum, #mitarbeiter, #produkt, menge)\nProdukt (_nr_, bezeichnung, preis, steuersatz)',
+    ],
+  ],
+}
+// Chapter 18 (MongoDB, InfluxDB): an equivalent command and a plausible
+// mistake per console step. Ids follow the chapter's first case.
+const messwerte = {
+  [first]: [
+    [
+      `db.feedback.find({}, {_id: 0, "sterne": 1, 'gast': 1})`,
+      'db.feedback.find({}, {gast: 1, sterne: 1})',
+    ],
+    [
+      `db.feedback.insertMany([{kanal: "Karte", sterne: 4, film: "Nachtzug", gast: "Hanne Vogt"}])`,
+      "db.feedback.insertOne({gast: 'Hanne Vogt', film: 'Nachtzug', sterne: '4', kanal: 'Karte'})",
+    ],
+    [
+      "db.feedback.updateMany({kanal: {$eq: 'App'}}, {$set: {gelesen: true}});",
+      "db.feedback.updateOne({kanal: 'App'}, {$set: {gelesen: true}})",
+    ],
+    [
+      'db.feedback.deleteMany({gast: "Tom Rauch"}); db.feedback.countDocuments()',
+      "db.feedback.deleteOne({gast: 'Tom'})\ndb.feedback.countDocuments({})",
+    ],
+  ],
+  [first + 1]: [
+    [
+      'db.feedback.find({sterne: {$lte: 2}})',
+      'db.feedback.find({sterne: {$lte: 3}})',
+    ],
+    [
+      "db.feedback.find({$or: [{film: 'Kurzfilmnacht'}, {film: 'Mondlicht'}]}, {film: 1, gast: 1, _id: 0})",
+      "db.feedback.find({$and: [{film: 'Mondlicht'}, {film: 'Kurzfilmnacht'}]}, {_id: 0, gast: 1, film: 1})",
+    ],
+    [
+      "db.feedback.find({kanal: 'App', sterne: {$gt: 2}}, {gast: 1, sterne: 1, _id: 0}).limit(2).sort({sterne: -1, gast: 1})",
+      "db.feedback.find({$and: [{kanal: 'App'}, {sterne: {$gt: 2}}]}, {_id: 0, gast: 1, sterne: 1}).sort({sterne: 1}).limit(2)",
+    ],
+  ],
+  [first + 2]: [
+    ,
+    ,
+    [
+      `db.filme.find({"feedback.sterne": {$lt: 3}}, {titel: 1, _id: 0})`,
+      'db.filme.find({feedback: {sterne: {$lte: 2}}}, {_id: 0, titel: 1})',
+    ],
+  ],
+  [first + 3]: [
+    ['create database "kuehlung"; use kuehlung', 'CREATE DATABASE kuehlung'],
+    [
+      'insert temperatur,raum=kuehlraum wert=7.50 1773432000000000000',
+      'INSERT temperatur,raum=kuehlraum wert=7.5',
+    ],
+    ['use markt; show measurements', 'SHOW DATABASES'],
+  ],
+  [first + 4]: [
+    ,
+    [
+      `select "wert" from "temperatur" where wert > 8 and "raum" = 'kuehlraum'`,
+      "SELECT wert FROM temperatur WHERE raum = 'kuehlraum' AND wert >= 8",
+    ],
+    [
+      'SELECT MAX("wert") FROM temperatur GROUP BY "raum"',
+      'SELECT mean(wert) FROM temperatur GROUP BY raum',
+    ],
+  ],
+  [first + 6]: [
+    [
+      "db.feedback.insertOne({gast: 'Paul Ost', film: 'Nachtzug', sterne: 3, kanal: 'Karte'})\ndb.feedback.insertOne({kanal: 'Karte', sterne: 4, film: 'Mondlicht', gast: 'Nora Lind'})",
+      "db.feedback.insertMany([{gast: 'Nora Lind', film: 'Mondlicht', sterne: 4, kanal: 'Karte'}])",
+    ],
+    [
+      `db.feedback.updateMany({gast: "Mira Maier"}, {$set: {antwort: "Danke, Mira!"}})`,
+      "db.feedback.updateOne({gast: 'Mira Maier'}, {$set: {text: 'Danke, Mira!'}})",
+    ],
+    [
+      'db.feedback.countDocuments({$or: [{sterne: 4}, {sterne: 5}]})',
+      'db.feedback.countDocuments({sterne: {$gt: 4}})',
+    ],
+    [
+      'db.feedback.deleteMany({text: null})',
+      'db.feedback.deleteOne({text: {$exists: false}})',
+    ],
+  ],
+  [first + 7]: [
+    [
+      'create database obststand; use obststand\ninsert temperatur,raum=kuehlraum wert=7.9 1773439200000000000\ninsert temperatur,raum=kuehlraum wert=7.2 1773432000000000000',
+      'CREATE DATABASE obststand\nUSE obststand\nINSERT temperatur raum="kuehlraum",wert=7.2 1773432000000000000\nINSERT temperatur raum="kuehlraum",wert=7.9 1773439200000000000',
+    ],
+    [
+      "SELECT MEAN(wert) FROM temperatur WHERE time > '2026-03-13T23:30:00Z' AND raum = 'kuehlraum'",
+      "SELECT mean(wert) FROM temperatur WHERE raum = 'kuehlraum'",
+    ],
+    [
+      `select "wert" from "temperatur" where "raum" = 'kuehlraum' order by time desc limit 3`,
+      "SELECT wert FROM temperatur WHERE raum = 'kuehlraum' LIMIT 3",
+    ],
+  ],
+}
+// JSON: the same document with reversed key order and indentation, and a
+// plausible slip: a number in quotes, "" instead of null or a flipped boolean.
+function jsonVariants(a) {
+  const flip = (v) =>
+    Array.isArray(v)
+      ? v.map(flip)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.entries(v)
+              .reverse()
+              .map(([k, x]) => [k, flip(x)]),
+          )
+        : v
+  let done = false
+  const slip = (v) => {
+    if (done) return v
+    if (Array.isArray(v)) return v.map(slip)
+    if (v && typeof v === 'object')
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, slip(x)]))
+    done = typeof v !== 'string'
+    return typeof v === 'number'
+      ? String(v)
+      : v === null
+        ? ''
+        : typeof v === 'boolean'
+          ? !v
+          : v
+  }
+  const doc = JSON.parse(a)
+  let wrong = JSON.stringify(slip(doc))
+  if (!done) wrong = JSON.stringify(doc).replace(/"([^"]+)":/, '"$1_x":')
+  return [JSON.stringify(flip(doc), null, 2), wrong]
+}
+// Equivalent expressions and common mistakes on the archive documents.
+const paths = {
+  127: [
+    ['//katalog', '//film'],
+    ['/katalog/film/titel', '//titel/text()'],
+    ['//titel/text()', '//film/text()'],
+  ],
+  128: [
+    [
+      '/katalog/film[120 < dauer]/titel/text()',
+      '//film[dauer >= 120]/titel/text()',
+    ],
+    ['/katalog/film[@nr="7"]', "//film[nr='7']"],
+    ['//film[position()=2]/@nr', '//film[1]/@nr'],
+  ],
+  129: [
+    ["//saal[termin/@nr='5']/@name", "//termin[@nr='5']/@name"],
+    ['count(/plan/saal/termin)', 'count(//saal)'],
+    ['sum(//min/text())', 'count(//min)'],
+  ],
+  130: [
+    [
+      'for $r in /plan/saal[termin] order by $r/@name ascending return $r/@name',
+      'for $s in //saal order by $s/@name return $s/@name',
+    ],
+    [
+      'for $r in /plan/saal[termin] order by count($r/termin) descending return ($r/@name,count($r/termin))',
+      'for $r in //saal where $r/termin order by count($r/termin) return ($r/@name,count($r/termin))',
+    ],
+  ],
+  132: [
+    ['//company', '//department'],
+    ['/company/department', '//employee'],
+    ['/company/department/name', '//name'],
+    ['/company/department/name/text()', '//name/text()'],
+    ['//@ssn', '//employee/ssn'],
+    [
+      '/company/department/employee[4000 < salary]/name/text()',
+      '//employee[salary >= 4000]/name/text()',
+    ],
+    ['/company/department/employee[@ssn="5"]', "//employee[ssn='5']"],
+    ['//employee[position()=1]/name/text()', '(//employee)[1]/name/text()'],
+    [
+      "//department[employee/@ssn='5']/name/text()",
+      "//employee[@ssn='5']/name/text()",
+    ],
+    ['count(//department/employee)', 'count(//department)'],
+  ],
+  133: [
+    ["//filiale[bon/@nr='41']/@ort", "//bon[@nr='41']/@ort"],
+    ["sum(/toprast/filiale[@ort='West']//betrag/text())", 'sum(//betrag)'],
+  ],
+  134: [
+    [
+      'for $a in /company/department order by $a/name/text() ascending return ($a/name/text(),count($a/employee))',
+      'for $d in //department[employee] order by $d/name return ($d/name/text(),count($d/employee))',
+    ],
+  ],
+  135: [
+    [
+      'for $b in /toprast/filiale let $s := sum($b//betrag) where 0 < $s order by $s descending return ($b/@ort,$s)',
+      'for $f in //filiale let $u := sum(//betrag) where $u > 0 order by $u descending return ($f/@ort,$u)',
+    ],
+  ],
+}
 export function variants(id, i, t) {
+  if (t.path) return paths[id][i]
   const a = t.answer
+  if (act3[id]?.[i]) return act3[id][i]
+  if (messwerte[id]?.[i]) return messwerte[id][i]
+  if (t.form) {
+    const same = t.form
+      .slice()
+      .reverse()
+      .map((f) => ' ' + f.label.toLowerCase() + ' :  ' + f.answer.toLowerCase())
+      .join(';')
+    const last = t.form.at(-1)
+    const wrong = t.form
+      .map(
+        (f) =>
+          f.label +
+          ': ' +
+          (f === last ? f.options.find((o) => o !== f.answer) : f.answer),
+      )
+      .join('\n')
+    return [same, wrong]
+  }
+  if (t.xml === 'DTD') {
+    const same = a
+      .split('\n')
+      .reverse()
+      .join('\n')
+      .replace('film|gespraech', 'gespraech|film')
+      .replace('1|2|3|4|5', '5|4|3|2|1')
+    const wrong = {
+      116: i ? a.replace('jahr?', 'jahr') : a.replace('film+', 'film*'),
+      117: a.replace('|5', ''),
+      120: i ? a.replace('saal+', 'saal*') : a.replace('|', ','),
+    }
+    return [same, wrong[id]]
+  }
+  if (t.xml) {
+    const same = a
+      .replaceAll('"', "'")
+      .replaceAll('&amp;', '&#38;')
+      .replace(/>\s+</g, '><')
+    const wrong = {
+      113: i ? a.replace('Nika', 'Ari') : a.replace('7', '9'),
+      114: i ? a.replace('Nachtzug', 'Nacht') : a.replace('&amp;', '&'),
+      115: t.start,
+      117: a.replace('2', '3'),
+      119: i ? a.replace('nr="2"', 'nr="1"') : a.replace('Heimweg', 'Heim'),
+      121: i ? a.replace('2.00', '3.50') : a.replace('Brot', 'Saft'),
+    }
+    return [same, wrong[id]]
+  }
+  if (t.rdm) return [a.split('\n').reverse().join(', '), a.replace('_', '')]
+  if (t.json) return jsonVariants(a)
   if (t.alter) return [a.replace('nr>0', '0 < nr'), a.split(';')[0]]
   if (id === 53 && i === 1)
     return [
