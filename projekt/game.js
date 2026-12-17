@@ -6,7 +6,7 @@ import {
   credits as festivalCredits,
   closingText,
 } from './office-lines.js'
-import { siteOf } from './district.js'
+import { siteOf, names } from './district.js'
 import { coin, gem } from './coin.js'
 import { article, sourceLink } from './handbook.js'
 import { cue, mixer, focusSound } from './sound.js'
@@ -19,14 +19,7 @@ import { examination } from './exam.js'
 import { hunt } from './hunt.js'
 import { quests, practiceKey } from './quests.js'
 import { theme, stations } from './errands.js'
-import {
-  finishCase,
-  mainXP,
-  goalText,
-  stepPay,
-  level,
-  chapterOf,
-} from './levels.js'
+import { finishCase, mainXP, stepPay, level, chapterOf } from './levels.js'
 import { unlocked, specialties } from './skills.js'
 import { mapArt, mapView } from './town.js'
 import {
@@ -191,8 +184,9 @@ const clock = {
   start(cid, t, chapter) {
     const c = (state.clock[cid] ??= { used: 0, stops: 0 })
     c.limit = limitFor(t, chapter, w)
+    // Coming back from the lexicon keeps a running time stop.
+    if (clockId !== cid) frozenUntil = 0
     clockId = cid
-    frozenUntil = 0
     drawClock()
   },
   stop(cid) {
@@ -250,6 +244,12 @@ function tickClock() {
 let lastInput = Date.now(),
   lastTick = Date.now(),
   ticks = 0
+// Settings and lexicon pause the game: no energy and no task time is lost.
+let calm = false
+const resting = () =>
+  (calm && modal.open) ||
+  // Comparing the last solution does not cost time for the next part.
+  !!document.querySelector('dialog.mixer[open], dialog .previous[open]')
 for (const type of ['keydown', 'pointerdown'])
   addEventListener(type, () => (lastInput = Date.now()), true)
 setInterval(() => {
@@ -260,10 +260,17 @@ setInterval(() => {
   if (sleeping(w)) {
     if (now >= w.sleepUntil) wakeUp()
     else sleepTick()
-  } else if (visible && now - lastInput < 120000 && !examMode.running())
+  } else if (
+    visible &&
+    !resting() &&
+    now - lastInput < 120000 &&
+    !examMode.running()
+  )
     spend(w, dt / 60)
   const c = state.clock[clockId]
-  if (c && visible && modal.open) {
+  if (resting()) {
+    if (now < frozenUntil) frozenUntil += dt * 1000
+  } else if (c && visible && modal.open) {
     if (now >= frozenUntil) {
       const before = c.used
       c.used += dt * flowRate(w, now - lastTyping < 1500)
@@ -305,6 +312,15 @@ function offer(t, go, resume = false) {
 }
 const play = loop({
   offer,
+  reward,
+  tell: (title, text) =>
+    talkBox.open({
+      name: 'Erzählung',
+      role: title,
+      face: ticketFace,
+      text,
+      voice: narrator(text),
+    }),
   w,
   save,
   refresh,
@@ -338,11 +354,24 @@ const logbook = quests({
   tiredPanel,
   clock,
   offer,
+  found: () => trail.found(),
+  close,
+  reward,
+  compare: (m, proof) =>
+    talkBox.open({
+      name: cast[m.actor],
+      role: m.title,
+      face: face(cast[m.actor]),
+      text: 'Das passt. Möchtest du deine Lösung noch vergleichen?',
+      choices: compare(m.title, proof),
+    }),
 })
-let request = null
+let request = null,
+  open = logbook.open()
 const pause = office($('canvas'), interact, () => ({
   world: w,
   request,
+  open,
   mainSite: current() && logbook.canStart() ? theme(current().id).site : -1,
   target:
     !w.scene && trail.active()
@@ -359,6 +388,10 @@ const pause = office($('canvas'), interact, () => ({
 }))
 let wateredAt
 const roles = ['Empfang', 'Produktion', 'Technik', 'Finanzen']
+const gainBox = document.createElement('div')
+gainBox.id = 'gain'
+gainBox.setAttribute('role', 'status')
+$('main').append(gainBox)
 const talkBox = dialogue({ root: $('main'), pause, voice: voiceClip, cue })
 // Errand chains: stops across the map, the printer and the bag.
 const errands = courier({
@@ -377,6 +410,7 @@ const errands = courier({
   talkBox,
   solved: completed,
   cue,
+  gain: reward,
 })
 $('#mini').innerHTML = mapArt() + '<i class="here"></i><b>Karte</b>'
 $('#wallet').innerHTML =
@@ -411,8 +445,49 @@ function hud() {
     'Skilltree · ' + w.cash + ' Wissenspunkte · ' + w.coins + ' Münzen',
   )
 }
+// A short golden sweep over the whole office. It blocks nothing.
+let shownLevel = level(w, completed())
+function levelUp(n) {
+  cue('levelup')
+  const box = document.createElement('div')
+  box.id = 'levelup'
+  box.setAttribute('role', 'status')
+  const next = current()
+  box.innerHTML =
+    '<i class="glow"></i><i class="sweep"></i>' +
+    Array.from({ length: 22 }, (_, i) => {
+      const angle = (i / 22) * 2 * Math.PI
+      const far = 24 + ((i * 7) % 5) * 5
+      return (
+        '<i class="spark" style="--x:' +
+        (Math.cos(angle) * far).toFixed(1) +
+        'cqw;--y:' +
+        (Math.sin(angle) * far * 0.6).toFixed(1) +
+        'cqw;--c:' +
+        ['#ffd472', '#fff3c9', '#88deaf', '#ff9aa8'][i % 4] +
+        ';--d:' +
+        (i % 3) * 60 +
+        'ms"></i>'
+      )
+    }).join('') +
+    '<div class="plate"><small>Level-Up!</small><b>Level ' +
+    n +
+    '</b>' +
+    (next ? '<span>Neuer Fall: ' + esc(next.title) + '</span>' : '') +
+    '</div>'
+  document.querySelector('#levelup')?.remove()
+  $('main').append(box)
+  $('#level').classList.remove('up')
+  void $('#level').offsetWidth
+  $('#level').classList.add('up')
+  setTimeout(() => box.remove(), 3000)
+}
 function refresh() {
+  const now = level(w, completed())
+  if (now > shownLevel) pause.after(() => levelUp(now))
+  shownLevel = now
   request = logbook.suggestion(true)
+  open = logbook.open()
   $('#quest').classList.toggle('outdoors', w.scene === 1)
   $('#quest').innerHTML = logbook.footer()
   hud()
@@ -461,6 +536,7 @@ function show(title, html, wide = false) {
   talkBox.end(false, true)
   stopVoice()
   token++
+  calm = false
   pause(true)
   focusSound(wide)
   modal.className = wide ? 'wide' : ''
@@ -492,6 +568,7 @@ function close() {
   if (sleeping(w)) return wakeUp()
   token++
   modal.close()
+  modal.innerHTML = ''
   focusSound(false)
   pause(false)
   refresh()
@@ -567,16 +644,12 @@ function coffeeBar(note = '') {
       ),
   )
 }
+// E at the bed lies down at once; any key gets up again.
 function bed() {
-  if (sleeping(w)) return sleepView()
-  panel(
-    'Zuhause · Bett',
-    '<h1>Schlafen</h1><p>Fünf Minuten Schlaf füllen deine Energie ganz auf und stellen die Kaffeekanne wieder bereit. Du kannst das Spiel währenddessen schließen.</p>' +
-      row(
-        btn('sleep', 'Hinlegen · 5 Minuten', true),
-        btn('close', 'Noch nicht'),
-      ),
-  )
+  if (!sleeping(w)) startSleep(w)
+  save()
+  hud()
+  sleepView()
 }
 function sleepView() {
   hide()
@@ -599,16 +672,30 @@ function wakeUp() {
   save()
   close()
 }
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && sleeping(w)) wakeUp()
-})
-// In fullscreen, Esc with nothing open shows the settings, where
+// Runs before all other key handlers, so the key that gets up does nothing
+// else. Modifier, function and media keys do not count.
+addEventListener(
+  'keydown',
+  (e) => {
+    if (!sleeping(w) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (
+      e.key.length > 1 &&
+      !/^(Escape|Enter|Tab|Backspace|Delete|Arrow.+)$/.test(e.key)
+    )
+      return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    wakeUp()
+  },
+  true,
+)
+// Esc with nothing open pauses the game and shows the settings. There
 // "Vollbild verlassen" ends fullscreen (holding Esc works as well).
 addEventListener('keydown', (e) => {
   if (
     e.key !== 'Escape' ||
     e.repeat ||
-    !document.fullscreenElement ||
+    e.defaultPrevented ||
     document.querySelector('dialog[open]') ||
     !$('#talk').hidden ||
     sleeping(w)
@@ -701,7 +788,17 @@ function poke(k) {
   }
   talkBox.open({ name, role, face: picture, text: line, voice: narrator(line) })
 }
+// Everything here is done: no repeated conversation, only a short note.
+function quiet() {
+  talkBox.open({
+    name: 'Alles erledigt',
+    role: names[w.scene],
+    face: ticketFace,
+    text: 'Hier ist gerade nichts offen. Erledigte Aufträge kannst du am Foodtruck auf dem Kinoplatz wiederholen.',
+  })
+}
 function interact(i) {
+  if (i === 'truck') return logbook.truck()
   if (i === 'kiste') {
     const line =
       'In der Kiste liegt alles, was nirgends hingehört. Magst du hineingreifen?'
@@ -731,7 +828,10 @@ function interact(i) {
   if (i === 'monitor') return errands.visit('Monitor')
   if (
     i === 29 &&
-    errands.visit('Obststand', [['Schicht am Stand', () => play.job()]])
+    errands.visit(
+      'Obststand',
+      open.stand ? [['Schicht am Stand', () => play.job()]] : [],
+    )
   )
     return
   if (
@@ -773,11 +873,10 @@ function interact(i) {
       theme(current().id).site === siteOf(w.scene)
     )
       return logbook.next()
-    if (logbook.suggest() === false) return play.job()
+    if (logbook.suggest() === false && play.job() === false) quiet()
     return
   }
-  if (i === 29) return play.job()
-  if (i === 32) return play.job(true)
+  if (i === 29 || i === 32) return play.job(i === 32) === false && quiet()
   if (i >= 20)
     return i < 24
       ? play.travel(i - 20, true)
@@ -809,18 +908,20 @@ function interact(i) {
       return logbook.suggest() === false ? logbook.next() : undefined
     return logbook.next()
   }
-  const old = missions
-    .filter((x) => x.actor === i && theme(x.id).site === 0 && state.done[x.id])
-    .at(-1)
+  const past = missions.filter(
+    (x) => x.actor === i && theme(x.id).site === 0 && state.done[x.id],
+  )
+  const old = past.at(-1),
+    todo = past.filter((x) => logbook.left(x.id)).at(-1)
   talkBox.open({
     name: cast[i],
     role: roles[i],
     face: face(cast[i]),
     text: old ? old.aftermath : greetings[i],
     voice: old ? old.id + '-aftermath' : recording(i, greetings[i]),
-    choices: old
+    choices: todo
       ? [
-          ['Üben · ' + theme(old.id).name, 'topic-' + old.id],
+          ['Üben · ' + theme(todo.id).name, 'topic-' + todo.id],
           ['Bis später', 'close'],
         ]
       : [],
@@ -895,10 +996,21 @@ function spokenBriefing(m) {
     ],
   })
 }
-function table(columns, values) {
+// types: optional SQL type of each column, shown below its name.
+function table(columns, values, types = []) {
   return (
     '<div class="scroll"><table><thead><tr>' +
-    columns.map((h) => '<th>' + esc(h) + '</th>').join('') +
+    columns
+      .map(
+        (h, i) =>
+          '<th' +
+          (types[i] ? ' title="' + esc(types[i]) + '"' : '') +
+          '>' +
+          esc(h) +
+          (types[i] ? typeLine(types[i]) : '') +
+          '</th>',
+      )
+      .join('') +
     '</tr></thead><tbody>' +
     values
       .map(
@@ -911,6 +1023,19 @@ function table(columns, values) {
     '</tbody></table></div><small>' +
     values.length +
     ' Zeilen</small>'
+  )
+}
+// "INTEGER REFERENCES kunde(id) ON DELETE SET NULL" in two short lines.
+function typeLine(type) {
+  const [, base, pk, ref, rule] = type.match(
+    /^(\w+)( PRIMARY KEY)?(?: REFERENCES (\S+))?(?: ON DELETE (.+))?/,
+  )
+  return (
+    '<small>' +
+    esc(base) +
+    (pk ? ' · PK' : '') +
+    (ref ? '<br>→ ' + esc(ref) + (rule ? ' · ' + esc(rule) : '') : '') +
+    '</small>'
   )
 }
 // Relation and its functional dependencies for closure and key tasks.
@@ -970,9 +1095,9 @@ function schema(t, v) {
   return t.tables
     .map((name) => {
       const [cols, rows] = seeds[name]
-      const headers = cols
-        .split(/,\s*(?=\w+\s)/)
-        .map((col) => col.split(' ')[0])
+      const columns = cols.split(/,\s*(?=\w+\s)/)
+      const headers = columns.map((col) => col.split(' ')[0])
+      const types = columns.map((col) => col.slice(col.indexOf(' ') + 1))
       return (
         '<details ' +
         (t.tables.length === 1 ? 'open' : '') +
@@ -980,17 +1105,12 @@ function schema(t, v) {
         esc(name) +
         '</b><span>' +
         headers.map((h) => '<code>' + esc(h) + '</code>').join('') +
-        '</span></summary><div class="types">' +
-        cols
-          .split(/,\s*(?=\w+\s)/)
-          .map((c) => '<code>' + esc(c) + '</code>')
-          .join('') +
-        '</div>' +
+        '</span></summary>' +
         table(
           headers,
           rows.map((r) =>
             r.map((v, i) =>
-              v !== null && cols.split(/,\s*(?=\w+\s)/)[i]?.includes(' DATE')
+              v !== null && types[i]?.startsWith('DATE')
                 ? new Date(Math.round(v * 86400000))
                     .toISOString()
                     .slice(0, 16)
@@ -998,6 +1118,7 @@ function schema(t, v) {
                 : v,
             ),
           ),
+          types,
         ) +
         '</details>'
       )
@@ -1041,6 +1162,8 @@ function formEditor(t, draft) {
     '">'
   )
 }
+// Note about the part just solved, shown on top of the next one.
+let passed = null
 function work(a, index = state.steps[a.id] || 0, repeat = false) {
   replay = repeat
   m = a
@@ -1125,7 +1248,7 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
             ? 'Archiv · XML und DTD'
             : 'SQL-Werkbank'),
     `<div class="grid"><div>
- <span class="tag">#${m.id} · ${cast[task.bug ? task.who : m.actor]}　/　Teil ${step + 1} von ${m.steps.length}</span>
+ ${passed?.id === id ? passed.html : ''}<span class="tag">#${m.id} · ${cast[task.bug ? task.who : m.actor]}　/　Teil ${step + 1} von ${m.steps.length}</span>
  <h1>${m.title} ${taskSpeaker}</h1>${/Ü\d+/.test(book.goals[m.id - 1].refs) ? '<small>Eigene Kursvariante</small>' : ''}${task.bug ? '<p class="talk">' + clipButton(recording(task.who, task.line)) + '„' + esc(task.line) + '“</p>' : ''}<p>${esc(task.prompt)}</p>
  ${task.path ? material(task.label, task.documents[+repeat], 'catalog path-source') : catalog ? material('Idas Notiz', task.text) + material('Beispieldatei', task.sample) + material('Vorgegebene DTD', task.dtd) : task.text ? '<h3>' + (task.heading || task.label || (task.paper ? 'Angabe' : task.json ? (task.start ? 'Sams Datei' : 'Sams Daten') : 'Tareks Notiz')) + '</h3><div class="brief' + (task.json || task.mongo ? ' data' : '') + '">' + esc(task.text) + '</div>' : ''}${task.paper ? '<p class="notice"><b>Papieraufgabe · ' + task.paper + ' Minuten</b> · Zeichne zuerst auf Papier, ohne Lösung und ohne Unterlagen. Trage danach rechts ein, was in deiner Zeichnung steht. Tareks Lösungsvorschlag erscheint nach der Abgabe.</p>' : ''}
  ${m.practice === undefined ? backstory(m) : ''}
@@ -1395,7 +1518,8 @@ async function run(submit) {
 }
 function resolveStep(result) {
   cue('pass')
-  const evidence =
+  // Model solutions the player has not seen yet.
+  const proof =
     (task.rehearsal && !task.xml
       ? '<details><summary>Lösung ansehen</summary><pre>' +
         esc(task.answer) +
@@ -1429,7 +1553,9 @@ function resolveStep(result) {
       ? '<h3>Sams Datei</h3>' +
         jsonView(task.answer) +
         '<p class="dim">Die Reihenfolge der Schlüssel ist egal. Leerzeichen und Zeilenumbrüche auch.</p>'
-      : '') +
+      : '')
+  const evidence =
+    proof +
     (result
       ? '<details><summary>Geprüftes Ergebnis · ' +
         result.values.length +
@@ -1437,46 +1563,42 @@ function resolveStep(result) {
         table(result.columns, result.values) +
         '</details>'
       : '')
-  if (m.practice !== undefined) return logbook.resolve(m, evidence)
-  let earned = ''
+  if (m.practice !== undefined) return logbook.resolve(m, proof)
+  let coins = 0,
+    late = false
   if (!replay && m.id !== 85) {
     const time = clock.stop(id)
-    state.late[m.id + '-' + step] = time.late
-    const coins = stepPay(w, time)
-    earned =
-      '<p class="pay">' +
-      coin +
-      ' +' +
-      coins +
-      ' Münzen' +
-      (time.late
-        ? ' · über der Zeit: Dieser Teil zählt nicht für die XP.'
-        : time.fast
-          ? ' · Zeitbonus' +
-            (w.skills.serie1 && w.streak > 1 ? ' · Serie ' + w.streak : '')
-          : '') +
-      '</p>'
+    late = state.late[m.id + '-' + step] = time.late
+    coins = stepPay(w, time)
   } else clockId = null
   if (step + 1 < m.steps.length) {
     if (!replay) state.steps[m.id] = step + 1
     save()
     refresh()
-    panel(
-      'Teil erledigt',
-      (task.lessonAfter ? '<p>' + task.lessonAfter + '</p>' : '') +
-        '<h2>' +
+    // The next part opens at once, with a short note about the last one.
+    const after =
+      (task.lessonAfter ? '<p>' + task.lessonAfter + '</p>' : '') + proof
+    passed = {
+      id: (replay ? 'r' : '') + m.id + '-' + (step + 1),
+      html:
+        '<div class="passed"><b>✓ ' +
         (m.id === 1 && step === 0 && !replay
           ? 'Gefunden! Mira Maier, Termin 11, Aula.'
           : 'Das stimmt.') +
-        '</h2>' +
-        earned +
-        evidence +
-        '<p>' +
-        speaker(m.id, 'task' + (step + 1)) +
-        esc(m.steps[step + 1].prompt) +
-        '</p>' +
-        btn('continue', 'Weiter', true),
-    )
+        '</b>' +
+        (coins ? '<span>+' + coins + ' ' + coin + '</span>' : '') +
+        (late ? '<small>Über der Zeit, zählt nicht für die XP</small>' : '') +
+        '</div>' +
+        (after
+          ? '<details class="previous"><summary>Lösung zum letzten Teil</summary>' +
+            after +
+            '</details>'
+          : ''),
+    }
+    work(m, step + 1, replay)
+    $('.passed').classList.add('fresh')
+    $('#sql').focus({ preventScroll: true })
+    if (coins) setTimeout(() => cue('coins'), 350)
     return
   }
   const helped = m.steps.some(
@@ -1497,45 +1619,21 @@ function resolveStep(result) {
   delete state.steps[m.id]
   save()
   refresh()
+  // The rewards rise above the head while the story goes on in the dialogue
+  // box. No window in between: the next goal stands in the footer.
+  reward({ ...gain, coins })
   if (first && m.id === PREMIERE) return credits()
   const handed = m
-  const summary = () =>
-    panel(
-      cast[handed.actor] + ' · Übergabe',
-      '<span class="tag">' +
-        (gain
-          ? '+' + gain.xp + ' XP · ' + gem + ' +' + gain.wp + ' WP'
-          : 'Wiederholt') +
-        ' · ' +
-        state.done[handed.id] +
-        '</span><h1>' +
-        handed.title +
-        '</h1>' +
-        handoff(handed) +
-        earned +
-        (gain && gain.xp < mainXP(w, handed.id)
-          ? '<p class="dim">Ein Teil war über der Zeit und bringt keine XP. Im Skilltree unter Zeit bekommst du mehr Luft.</p>'
-          : '') +
-        evidence +
-        '<p>' +
-        goalText(w, completed()) +
-        (first && !logbook.canStart()
-          ? ' · Wähle eine Nebenmission. Jede Lösung in der Zeit bringt XP und Münzen.'
-          : '') +
-        '</p>' +
-        row(
-          btn(
-            'topic-' + handed.id,
-            'Üben · ' + theme(handed.id).name,
-            !logbook.canStart(),
-          ),
-          btn('board', 'Themen vor Ort'),
-          current() && logbook.canStart()
-            ? btn('next', 'Nächster Auftrag', true)
-            : '',
-          btn('close', 'Schließen'),
-        ),
-    )
+  const { closing } = book.scenes[handed.id - 1]
+  const outlook = () =>
+    talkBox.open({
+      name: 'Erzählung',
+      role: handed.title,
+      face: ticketFace,
+      text: closing,
+      voice: narrator(closing),
+      choices: proof ? compare(handed.title, proof) : [],
+    })
   hide()
   talkBox.open({
     name: cast[handed.actor],
@@ -1549,8 +1647,29 @@ function resolveStep(result) {
             chapters[handed.chapter - 1] === ENDING
               ? finale(gain, evidence)
               : sequel(handed, gain, evidence)
-        : summary,
+        : outlook,
   })
+}
+// Shows what a task brought above the head, and reads it to screen readers.
+function reward(got) {
+  pause.reward(got)
+  $('#gain').textContent = [
+    got.xp && '+' + got.xp + ' XP',
+    got.coins && '+' + got.coins + ' Münzen',
+    got.wp && '+' + got.wp + ' WP',
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+// Answers for a dialogue when there is a model solution to look at.
+function compare(title, proof) {
+  return [
+    ['Weiter', 'close'],
+    [
+      'Lösung vergleichen',
+      () => panel('Lösung · ' + title, proof + btn('close', 'Fertig', true)),
+    ],
+  ]
 }
 // After the last case that exists so far: what is done and what comes next.
 function sequel(a, gain, evidence) {
@@ -1787,6 +1906,7 @@ function reference(n) {
             : '',
       ),
   )
+  calm = true
 }
 function plan() {
   panel(
@@ -1821,7 +1941,7 @@ function plan() {
             '</details>',
         )
         .join('') +
-      '<p class="dim">◌ markiert verblasste Themen. Eine Nebenmission dazu frischt sie auf und bringt +2 WP.</p>' +
+      '<p class="dim">◌ markiert verblasste Themen. Eine Nebenmission dazu frischt sie auf und bringt +2 WP. Am Foodtruck auf dem Kinoplatz findest du sie alle.</p>' +
       '<details><summary>Alle ' +
       book.links.length +
       ' Quellen</summary>' +
@@ -1830,6 +1950,7 @@ function plan() {
       (back ? btn('close', 'Zurück zur Aufgabe', true) : ''),
   )
   const input = $('#lookup')
+  calm = true
   input.oninput = () => {
     const q = input.value.toLowerCase().trim()
     for (const chapter of modal.querySelectorAll('.chapter')) {
@@ -1876,8 +1997,9 @@ document.addEventListener('click', (e) => {
         'Zeichen auf der Karte',
         `<div class="questkey">
       <section><i class="mainmark">!</i><div><h2>Hauptmission</h2>Hier geht die Geschichte weiter. Ein neuer Fall bringt bis zu ${mainXP(w, current()?.id || 1)} XP, einen Wissenspunkt ${gem} und pro Teil mindestens 50 Münzen.</div></section>
-      <section><i class="sidemark">★</i><div><h2>Nebenmission</h2>Sprich die Figur an oder nutze den Arbeitsplatz. Übungen bringen in der Zeit XP, dazu Münzen und die Chance auf ${gem}. Fürs nächste Level brauchst du mindestens eine Übung nach dem Hauptfall. Rollenaufträge und SELECT-Training bringen Münzen und Rollenfortschritt. Sie zählen nicht fürs nächste Level.</div></section>
+      <section><i class="sidemark">★</i><div><h2>Nebenmission</h2>Sprich die Figur an oder nutze den Arbeitsplatz. Übungen bringen in der Zeit XP, dazu Münzen und die Chance auf ${gem}. Fürs nächste Level brauchst du mindestens eine Übung nach dem Hauptfall. Rollenaufträge und SELECT-Training bringen Münzen und Rollenfortschritt. Sie zählen nicht fürs nächste Level. Jeder Auftrag geht nur einmal. Ist an einem Ort alles erledigt, verschwindet der Stern.</div></section>
       <section><i class="postmark">✉</i><div><h2>Botengang</h2>Ein Auftrag über mehrere Orte. Folge dem grünen Brief: Abfrage schreiben, ausdrucken, hinbringen. Was du trägst, liegt in der Tasche unten links. Am Ende gibt es Münzen und einen Wissenspunkt.</div></section>
+      <section><i>◌</i><div><h2>Foodtruck „Nachschlag“</h2>Er steht auf dem Kinoplatz. Dort wiederholst du Erledigtes und frischst verblasste Themen auf.</div></section>
       <section><i>✧</i><div><h2>Fundbüro</h2>Folge in Studio 11 dem Teppich nach links. An der Theke startest du eine Suche. Finde zwei Spuren und übergib den Gegenstand für einen Sammelstern.</div></section></div>` +
           btn('close', 'Verstanden', true),
       )
@@ -1890,6 +2012,12 @@ document.addEventListener('click', (e) => {
       break
     case 'topic':
       logbook.topic(+n)
+      break
+    case 'truck':
+      logbook.truck()
+      break
+    case 'again':
+      logbook.topic(+n, true)
       break
     case 'side':
       logbook.begin(+n, action.split('-')[2])
@@ -1921,9 +2049,6 @@ document.addEventListener('click', (e) => {
       state.draft[id] = task.start || ''
       save()
       work(m, step, replay)
-      break
-    case 'continue':
-      work(m, step + 1, replay)
       break
     case 'help': {
       const k = state.hint[id] || 0
@@ -2037,13 +2162,6 @@ document.addEventListener('click', (e) => {
     case 'scenes':
       arcade.coffee()
       break
-    case 'sleep':
-      if (w.scene !== 2) return
-      if (!sleeping(w)) startSleep(w)
-      save()
-      hud()
-      sleepView()
-      break
     case 'wake':
       wakeUp()
       break
@@ -2075,6 +2193,7 @@ document.addEventListener('click', (e) => {
         mapView(
           current() && logbook.canStart() ? theme(current().id).site : -1,
           errands.view().scene,
+          open.scene,
         ) + logbook.mapLegend(),
       )
       break
@@ -2093,7 +2212,7 @@ document.addEventListener('click', (e) => {
       break
     case 'menu':
       panel(
-        'Einstellungen',
+        'Pause · Einstellungen',
         '<div id="sound-settings"></div>' +
           '<h3>Anzeige</h3>' +
           row(
@@ -2111,6 +2230,7 @@ document.addEventListener('click', (e) => {
           ),
       )
       mixer($('#sound-settings'))
+      calm = true
       break
     case 'info':
       panel(
@@ -2119,7 +2239,7 @@ document.addEventListener('click', (e) => {
           gem +
           ') und pro Teil 50 Münzen (' +
           coin +
-          '). Für das nächste Level brauchst du etwas mehr XP als für das letzte und mindestens eine Nebenmission nach dem Fall.</p><p><b>Zeit:</b> Jede Aufgabe hat ein Zeitlimit. Mit mindestens 20 % Restzeit gibt es einen Zeitbonus. Über der Zeit löst du trotzdem, bekommst aber keine XP. <b>Energie:</b> Sie sinkt beim Spielen. Zuhause im Bett füllst du sie in fünf Minuten wieder auf.</p><p><b>Skilltree:</b> Der Edelstein oben rechts öffnet ihn. Unter Orte baust du Standorte aus. Unter Crew schaltest du Rollen frei. Ziehe den Baum mit der Maus und zoome mit dem Mausrad. Die Prozentanzeige zeigt den ganzen Baum. Wissenspunkte sind selten, Münzen gibt es für alles. Hinweise, Handy, Kaffee und mehr Zeit schaltest du dort frei. Verblasste Themen (◌) bringen bei einer Wiederholung +2 WP.</p><p>Bewege dich mit WASD oder den Pfeiltasten. Es gibt keine Schnellreise: Türen führen auf den Kinoplatz und zu den anderen Orten. Mit E benutzt du ein Ziel in Reichweite. Ein Klick auf eine Figur oder ein Objekt geht gezielt dorthin. Ein blauer Stern kennzeichnet Nebenaufträge. Esc schließt Fenster.</p><p>Deine Entwürfe und dein Fortschritt bleiben in diesem Browser gespeichert.</p><p class="dim"><small>Regen drinnen: <a href="https://opengameart.org/content/rain-and-thunder-loop" target="_blank" rel="noopener noreferrer">Rain and Thunder Loop</a> von DoKashiteru, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC-BY 3.0</a>. Regen draußen: AMB Rain Loop 2 von Kresiek The Furry, CC0.</small></p>' +
+          '). Für das nächste Level brauchst du etwas mehr XP als für das letzte und mindestens eine Nebenmission nach dem Fall.</p><p><b>Zeit:</b> Jede Aufgabe hat ein Zeitlimit. Mit mindestens 20 % Restzeit gibt es einen Zeitbonus. Über der Zeit löst du trotzdem, bekommst aber keine XP. <b>Energie:</b> Sie sinkt beim Spielen. Zuhause im Bett füllst du sie in fünf Minuten wieder auf: E legt dich hin, eine beliebige Taste weckt dich.</p><p><b>Skilltree:</b> Der Edelstein oben rechts öffnet ihn. Unter Orte baust du Standorte aus. Unter Crew schaltest du Rollen frei. Ziehe den Baum mit der Maus und zoome mit dem Mausrad. Die Prozentanzeige zeigt den ganzen Baum. Wissenspunkte sind selten, Münzen gibt es für alles. Hinweise, Handy, Kaffee und mehr Zeit schaltest du dort frei. Verblasste Themen (◌) bringen bei einer Wiederholung +2 WP.</p><p>Bewege dich mit WASD oder den Pfeiltasten. Es gibt keine Schnellreise: Türen führen auf den Kinoplatz und zu den anderen Orten. Mit E benutzt du ein Ziel in Reichweite. Ein Klick auf eine Figur oder ein Objekt geht gezielt dorthin. Ein blauer Stern kennzeichnet offene Nebenaufträge. Jeder geht einmal; am Foodtruck auf dem Kinoplatz kannst du Erledigtes wiederholen. Esc schließt Fenster. Ist keines offen, öffnet Esc die Einstellungen und das Spiel macht Pause. Auch im Lexikon stehen Aufgabenzeit und Energie still.</p><p>Deine Entwürfe und dein Fortschritt bleiben in diesem Browser gespeichert.</p><p class="dim"><small>Regen drinnen: <a href="https://opengameart.org/content/rain-and-thunder-loop" target="_blank" rel="noopener noreferrer">Rain and Thunder Loop</a> von DoKashiteru, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC-BY 3.0</a>. Regen draußen: AMB Rain Loop 2 von Kresiek The Furry, CC0.</small></p>' +
           btn('close', 'Weiterspielen', true),
       )
       break

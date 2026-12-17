@@ -675,6 +675,8 @@ function record(w, chain) {
 }
 export const bag = (w) => (w.bag ??= [])
 export const carrying = (w, item) => bag(w).some((x) => x.item === item)
+// The item in the player's hand. Everything else stays in the bag.
+export const held = (w) => (carrying(w, w.held) ? w.held : null)
 export const finished = (w, id) => !!w.errands?.[id]?.done
 
 // The first chain that is open and not finished, with its current step.

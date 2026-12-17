@@ -136,7 +136,7 @@ try {
   await act('close')
   await patch(2, 4)
   await point(420, 172)
-  await act('sleep')
+  // One E or click lies down, any key gets up.
   await p.waitForSelector('#rest time')
   await p.waitForTimeout(1000)
   await shot('asleep')
@@ -145,8 +145,26 @@ try {
   await act('wake')
   assert.ok(!(await p.isVisible('#rest time')))
   await point(432, 172)
-  await p.waitForSelector('[data-a=sleep]')
-  await act('close')
+  await p.waitForSelector('#rest time')
+  await p.keyboard.press('e')
+  await p.waitForSelector('#rest', { state: 'hidden' })
+  await p.keyboard.press('e')
+  await p.waitForSelector('#rest time')
+  await p.keyboard.press('w')
+  await p.waitForSelector('#rest', { state: 'hidden' })
+  // Esc with nothing open pauses: no energy is lost in the settings.
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#sound-settings')
+  const energy = () =>
+    p.evaluate(() =>
+      document.querySelector('#energy').style.getPropertyValue('--fill'),
+    )
+  await p.waitForTimeout(1100)
+  const level = await energy()
+  await p.waitForTimeout(2500)
+  assert.equal(await energy(), level)
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('dialog[open]').count(), 0)
   for (const [scene, n, x, y] of [
     [2, 4, 277, 137],
     [4, 16, 305, 188],

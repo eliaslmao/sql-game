@@ -1,5 +1,7 @@
 export const W = 960,
   H = 608
+// The food truck „Nachschlag“ on the square, with the spot in front of it.
+export const truck = { x: 484, y: 336, at: [484, 345] }
 export const sites = [
   [222, 201, 'Studio 11', 0],
   [430, 316, 'Kinoplatz', 1],
@@ -77,10 +79,11 @@ export function mapArt() {
           '" stroke="#252742" stroke-width="10"/>',
       )
       .join('') +
+    '<rect x="458" y="300" width="54" height="34" rx="5" fill="#ff8b89" stroke="#252742" stroke-width="7"/>' +
     '</svg>'
   )
 }
-export function mapView(mainSite = -1, errandScene = -1) {
+export function mapView(mainSite = -1, errandScene = -1, open = []) {
   return (
     '<div class="townmap">' +
     mapArt() +
@@ -98,12 +101,18 @@ export function mapView(mainSite = -1, errandScene = -1) {
               ? '<b class="mainmark">!</b> '
               : i === errandScene
                 ? '<b class="postmark" title="Botengang">✉</b> '
-                : '<b class="sidemark">★</b> ') +
+                : open[i]
+                  ? '<b class="sidemark">★</b> '
+                  : '') +
           name +
           '</span>',
       )
       .join('') +
-    '<i class="here"></i></div><p>Der gelbe Punkt zeigt, wo du bist. Es gibt keine Schnellreise: Folge den Wegen mit WASD oder den Pfeiltasten. E öffnet Türen und führt durch die gestreiften Stände in die Markthalle. Halte Shift zum Sprinten, sobald du es im Skilltree gelernt hast.</p>'
+    '<span style="left:' +
+    ((truck.x + 46) / W) * 100 +
+    '%;top:' +
+    ((truck.y + 76) / H) * 100 +
+    '%">Foodtruck</span><i class="here"></i></div><p>Der gelbe Punkt zeigt, wo du bist. Es gibt keine Schnellreise: Folge den Wegen mit WASD oder den Pfeiltasten. E öffnet Türen und führt durch die gestreiften Stände in die Markthalle. Halte Shift zum Sprinten, sobald du es im Skilltree gelernt hast.</p>'
   )
 }
 export function town(wall) {
@@ -336,6 +345,39 @@ export function town(wall) {
     for (let j = 0; j < 7; j++)
       r(x - 24 + j * 7, 408, 7, 17, j % 2 ? '#ff8b89' : light)
     wall(x - 24, 407, 48, 49)
+  }
+  {
+    // Food truck: cab on the left, serving hatch with awning and a cook.
+    const { x, y } = truck
+    oval(x, y, 36, 6, '#201e3e55')
+    box(x - 32, y - 24, 14, 20, '#f2d6a2')
+    r(x - 29, y - 21, 8, 8, '#8fd0dc')
+    r(x - 29, y - 21, 3, 3, '#dff6f5')
+    r(x - 30, y - 8, 4, 2, gold)
+    box(x - 20, y - 40, 52, 36, '#e0655f')
+    r(x - 18, y - 12, 48, 3, light)
+    box(x - 13, y - 29, 38, 15, '#4a3350')
+    r(x - 11, y - 27, 34, 11, '#8b5a4c')
+    r(x + 3, y - 26, 8, 4, '#fffaf0')
+    r(x + 4, y - 28, 6, 3, '#fffaf0')
+    r(x + 4, y - 22, 6, 4, '#ffcb98')
+    r(x + 5, y - 21, 1, 1, ink)
+    r(x + 8, y - 21, 1, 1, ink)
+    r(x + 2, y - 18, 10, 3, '#73d5c0')
+    r(x - 15, y - 15, 42, 3, '#ebc797')
+    for (const [dx, col] of [
+      [-9, '#ec555f'],
+      [-5, gold],
+      [17, '#9dcf5a'],
+    ])
+      r(x + dx, y - 19, 3, 4, col)
+    for (let j = 0; j < 7; j++)
+      r(x - 15 + j * 6, y - 34, 6, 7 - (j % 2), j % 2 ? light : '#ffbd67')
+    for (const dx of [-22, 18]) {
+      box(x + dx, y - 8, 10, 10, '#3b3450')
+      r(x + dx + 4, y - 4, 2, 2, '#c9c4d6')
+    }
+    wall(x - 32, y - 26, 64, 26)
   }
   for (const a of [
     [180, 466],

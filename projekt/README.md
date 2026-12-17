@@ -61,6 +61,10 @@ In der Prüfung sind alle Werkzeuge ausgeschaltet.
 
 **★ Legende** erklärt die Symbole und Belohnungen. Klicke vor Ort auf einen blauen Stern oder drücke in der Nähe E. Erst mit **Ich helfe dir** beginnt die Aufgabe. Unter **Andere Aufgabe** wählst du ein älteres Thema am selben Ort. Du kannst auch über die Karte nachsehen, welche Themen es wo gibt. Auf dem Kinoplatz führen die gestreiften Stände in die Markthalle. An der Kasse gibt es die Fälle und Übungen zum Markt, links Rollenaufträge und rechts SELECT-Training.
 
+Jede Nebenmission, jeder Rollenauftrag und jedes SELECT-Training geht vor Ort nur einmal. Ist an einem Ort alles erledigt, verschwindet dort der blaue Stern. Am Foodtruck „Nachschlag“ auf dem Kinoplatz wiederholst du Erledigtes und frischst verblasste Themen auf, mit denselben Belohnungen.
+
+Nach einer gelösten Aufgabe öffnet sich kein Fenster. XP, Münzen und Wissenspunkte steigen über dem Kopf der Figur auf, die Geschichte geht im Dialogfenster weiter. Beim Levelaufstieg läuft ein kurzer Lichtstreifen über das Bild, dazu spielt eine Fanfare.
+
 Zu jedem abgeschlossenen Fall gibt es zwei neue Aufträge und die einzelnen Schritte des Falls als Übung. Bei 13 Fällen zeigt dir zusätzlich eine Kollegin oder ein Kollege eine fehlerhafte Abfrage (✉), die du reparierst. Gelöste Themen verblassen nach 1, 3, 7, 14 und 30 Kalendertagen (◌). Eine Nebenmission zu einem verblassten Thema bringt +2 WP.
 
 Unten rechts wechselst du zwischen freigeschalteten Rollen. Fragezeichen führen zu den Voraussetzungen im Skilltree. Der Lernfortschritt und die Werkzeuge bleiben beim Wechsel erhalten. Die Hauptgeschichte hat eine feste Reihenfolge. Die Rolle bestimmt die zusätzlichen Rollenaufträge. Diese bringen Münzen und Rollenstufen.

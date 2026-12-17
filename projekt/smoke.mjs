@@ -1,4 +1,4 @@
-import { openTopic, arrive, skipTalk } from './path-test.mjs'
+import { openTopic, arrive, skipTalk, solved } from './path-test.mjs'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
@@ -60,12 +60,12 @@ try {
       await click('accept')
     }
     for (let j = 0; j < m.steps.length; j++) {
-      if (j) await click('continue')
       await page.fill('#sql', m.steps[j].answer)
       await click('submit')
-      await page.waitForSelector('#sql', { state: 'detached' })
+      await solved(page, m, j)
     }
-    await click('close')
+    await skipTalk(page)
+    assert.equal(await page.locator('dialog[open]').count(), 0)
   }
   assert.equal(await xp(), before)
   assert.ok(before >= 300)

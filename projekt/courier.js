@@ -14,12 +14,12 @@ import {
   memory,
   bag,
   carrying,
+  held,
   finished,
 } from './chains.js'
 import { attach } from './autocomplete.js'
 import { recording, readLine } from './sound.js'
 import { setup } from './seeds.js'
-import { coin, gem } from './coin.js'
 import { portrait, face } from './office.js'
 
 const pixel = (w, h, body) =>
@@ -131,6 +131,7 @@ export function courier({
   talkBox,
   solved,
   cue,
+  gain,
 }) {
   let printedAt = -1e9
   const faceOf = (who) =>
@@ -255,26 +256,15 @@ export function courier({
   }
 
   function reward(chain) {
-    cue('coin')
-    panel(
-      'Botengang erledigt · ' + chain.title,
-      '<h1>' +
-        coin +
-        ' +' +
-        chain.reward.coins +
-        '　' +
-        gem +
-        ' +' +
-        chain.reward.wp +
-        ' WP</h1><p class="talk">' +
-        readLine(chain.radio, radioActor(chain)) +
-        '<b>' +
-        esc(chain.from ?? 'Nika über Funk') +
-        ':</b> „' +
-        esc(chain.radio) +
-        '“</p>' +
-        row(btn('close', 'Weiter', true), btn('bag', 'Tasche')),
-    )
+    gain(chain.reward)
+    const [who, ...place] = (chain.from ?? 'Nika über Funk').split(' ')
+    talkBox.open({
+      name: who,
+      role: place.join(' '),
+      face: faceOf(who),
+      text: chain.radio,
+      voice: recording(radioActor(chain), chain.radio),
+    })
   }
 
   // The query window for a step, in the style of the role jobs.
@@ -382,7 +372,8 @@ export function courier({
     query.check = check
   }
 
-  // The bag: a fixed grid of slots. A click on an item shows its note.
+  // The bag: a fixed grid of slots. A click on an item shows its note and
+  // takes it in the hand, a second click puts it back.
   const SLOTS = 12
   let picked = 0
   function bagPanel() {
@@ -450,13 +441,20 @@ export function courier({
     const pick = (i) => {
       picked = i
       const x = list[i]
-      for (const [j, slot] of slots.entries())
-        slot.setAttribute('aria-pressed', String(i === j))
+      const inHand = held(w) === x.item
+      for (const [j, slot] of slots.entries()) {
+        slot.classList.toggle('shown', i === j)
+        slot.setAttribute('aria-pressed', String(list[j].item === held(w)))
+      }
       document.querySelector('#bagnote').innerHTML =
         '<h2>' +
         esc(items[x.item].name) +
         '</h2><p>' +
         esc(items[x.item].note) +
+        '</p><p class="dim">' +
+        (inHand
+          ? 'Du hältst das in der Hand. Ein Klick steckt es zurück.'
+          : 'Ein Klick auf den Gegenstand nimmt ihn in die Hand.') +
         '</p>' +
         (x.result
           ? '<div class="printout">' +
@@ -464,7 +462,12 @@ export function courier({
             '</div>'
           : '')
     }
-    for (const [i, slot] of slots.entries()) slot.onclick = () => pick(i)
+    for (const [i, slot] of slots.entries())
+      slot.onclick = () => {
+        w.held = held(w) === list[i].item ? null : list[i].item
+        save()
+        pick(i)
+      }
     if (list.length) pick(picked)
   }
 
@@ -505,7 +508,7 @@ export function courier({
     return {
       ...(target(w, solved()) || {}),
       down: now?.chain.id === 'funkstille',
-      carrying: bag(w).map((x) => x.item),
+      held: held(w),
       done: Object.fromEntries(chains.map((c) => [c.id, finished(w, c.id)])),
       printedAt,
     }

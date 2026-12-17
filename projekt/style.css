@@ -890,10 +890,6 @@ dialog:has(.cosmos) .bar {
   border-color: #b8e6ff;
   background: #23344d;
 }
-.pay {
-  color: #ffd472;
-  font-weight: 700;
-}
 .closet {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -1021,41 +1017,57 @@ dialog:has(.cosmos) .bar {
     transform: translateY(3px);
   }
 }
-/* Answer options stand one below the other in a small box above the
-   text, with a ▶ cursor on the marked one (W/S or arrows, Space/Enter). */
+/* Answer options: plain lines on the right inside the box, no buttons. The
+   marked one turns yellow behind a ▶ cursor (W/S or arrows, Space/Enter).
+   Their height is reserved from the start, so nothing moves. */
+.talkbox.question {
+  --line: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(var(--wide), 44%);
+  gap: 0 20px;
+  align-items: center;
+}
+.talkbox.question .say:not(.measure) {
+  margin-top: 4px;
+}
 .talkbox .choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  min-height: calc(var(--options) * var(--line));
 }
-.talkbox .choices:not(:empty) {
-  position: absolute;
-  right: 18px;
-  bottom: calc(100% + 8px);
-  min-width: min(260px, 70%);
-  padding: 10px;
-  background: #fff8e6;
-  border: 4px solid #302745;
-  border-radius: 10px;
-  box-shadow:
-    inset 0 0 0 3px #e9c98f,
-    0 6px 0 #30274566;
-  animation: talkIn 0.16s ease-out;
-}
-.talkbox .choices button {
+.talkbox .choices button,
+.talkbox .choices .primary {
   position: relative;
-  padding-left: 28px;
+  min-height: var(--line);
+  padding: 0 0 0 22px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font:
+    700 clamp(14px, 1.25vw, 17px) / 1.2 Office,
+    sans-serif;
   text-align: left;
+  transform: none;
+  filter: none;
 }
-.talkbox .choices button:focus-visible,
-.talkbox .choices button:focus {
+.talkbox .choices button:is(:focus, :hover) {
   outline: none;
-  background: var(--gold);
+  color: #ffd040;
+  text-shadow:
+    1px 0 #302745,
+    -1px 0 #302745,
+    0 1px #302745,
+    0 -1px #302745,
+    1px 1px #302745,
+    -1px 1px #302745,
+    1px -1px #302745,
+    -1px -1px #302745;
 }
-.talkbox .choices button:is(:focus, :hover)::before {
+.talkbox .choices button:focus::before {
   content: '▶';
   position: absolute;
-  left: 10px;
+  left: 2px;
   font-size: 0.8em;
   top: 50%;
   transform: translateY(-50%);
@@ -1074,6 +1086,15 @@ dialog:has(.cosmos) .bar {
   }
   .talkbox .say {
     font-size: 15px;
+  }
+  .talkbox.question {
+    --line: 32px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .talkbox .choices {
+    justify-self: end;
+    width: var(--wide);
+    max-width: 100%;
   }
 }
 #talk.below .talkbox {
@@ -1108,8 +1129,7 @@ dialog:has(.cosmos) .bar {
 .dataset summary b {
   font-size: 17px;
 }
-.dataset summary span,
-.types {
+.dataset summary span {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
@@ -1124,13 +1144,17 @@ dialog:has(.cosmos) .bar {
 .dataset[open] summary span {
   display: none;
 }
-.types {
-  margin: 10px 0;
-}
-.types code {
-  background: #f4ecd8;
-  color: #524451;
+/* The data type stands below the column name. */
+th small {
+  display: block;
+  color: #7a6a5c;
+  font-size: 11px;
+  font-style: italic;
   font-weight: 400;
+  line-height: 1.25;
+}
+.dataset .scroll {
+  margin-top: 10px;
 }
 .requests {
   background: #ffe5da;
@@ -1993,6 +2017,9 @@ svg.coin {
 #rest time {
   font: 700 22px Pixel;
   color: #ffda89;
+}
+#rest button {
+  white-space: nowrap;
 }
 #rest progress {
   width: min(28cqw, 280px);
@@ -2989,9 +3016,6 @@ svg.gem {
   width: 100%;
   height: 100%;
 }
-.talkbox .choices .primary:not(:focus, :hover) {
-  background: var(--paper);
-}
 
 /* Errands: the bag next to the map and the current stop above the footer. */
 #bag {
@@ -3021,10 +3045,12 @@ svg.gem {
   padding: 1px 3px;
   border: 2px solid #302745;
   border-radius: 4px;
-  background: #88deaf;
-  color: #1f3b30;
-  font: 700 clamp(9px, 1.3cqw, 13px) / 1 Pixel;
-  font-style: normal;
+  background: #ffd472;
+  color: #302745;
+  font:
+    800 clamp(11px, 1.5cqw, 16px) / 1 Office,
+    sans-serif;
+  text-align: center;
 }
 #bag:is(:hover, :focus-visible),
 #errand:is(:hover, :focus-visible) {
@@ -3311,6 +3337,9 @@ button.slot {
 button.slot:is(:hover, :focus-visible) {
   border-color: #88deaf;
 }
+button.slot.shown {
+  border-color: #fff8e6;
+}
 button.slot[aria-pressed='true'] {
   border-color: #ffd472;
   box-shadow:
@@ -3470,4 +3499,194 @@ pre.json {
   padding: 8px 12px;
   background: var(--paper);
   border-left: 4px solid var(--ink);
+}
+
+/* Food truck menu */
+.truckpart {
+  margin: 10px 0;
+}
+.truckpart > summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Rewards for screen readers; the picture rises above the head. */
+#gain {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Level-up: glow, a band of light, sparks and a plate. Nothing is clickable. */
+#levelup {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  animation: levelOut 0.4s 2.55s ease-in both;
+}
+#levelup i {
+  position: absolute;
+}
+#levelup .glow {
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 42%,
+    #ffe9a6b0,
+    #ffd47240 38%,
+    transparent 70%
+  );
+  animation: levelGlow 1.6s ease-out both;
+}
+#levelup .sweep {
+  inset: -20% auto -20% 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffd47280 35%,
+    #fffbe9e0 50%,
+    #ffd47280 65%,
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  animation: levelSweep 0.85s 0.05s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+#levelup .spark {
+  left: 50%;
+  top: 38%;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  background: var(--c);
+  box-shadow: 0 0 0 0.2cqw #302745;
+  animation: levelSpark 1.5s calc(0.3s + var(--d))
+    cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+#levelup .plate {
+  position: relative;
+  margin-bottom: 16cqw;
+  padding: 1.2cqw 3.6cqw 1.4cqw;
+  display: grid;
+  justify-items: center;
+  background: #302745;
+  color: #fff1cf;
+  border: 0.4cqw solid #ffd472;
+  border-radius: 1cqw;
+  box-shadow: 0 0.7cqw 0 #1b1530a0;
+  animation: levelPlate 0.55s 0.28s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+#levelup small {
+  font: 700 clamp(13px, 2cqw, 30px) Pixel;
+  color: #88deaf;
+}
+#levelup b {
+  font: 700 clamp(28px, 6cqw, 92px) / 1.05 Pixel;
+  color: #ffd472;
+}
+#levelup span {
+  font-weight: 700;
+  font-size: clamp(12px, 1.5cqw, 22px);
+}
+#level.up {
+  animation: levelBar 0.6s 0.5s 3 alternate;
+}
+@keyframes levelGlow {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+@keyframes levelSweep {
+  to {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+@keyframes levelSpark {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), var(--y)) rotate(90deg);
+    opacity: 0;
+  }
+}
+@keyframes levelPlate {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes levelOut {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes levelBar {
+  to {
+    background: #8a6420;
+    color: #fffbe9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #levelup .sweep,
+  #levelup .spark {
+    display: none;
+  }
+  #levelup .plate,
+  #levelup .glow,
+  #level.up {
+    animation: none;
+  }
+}
+
+/* The part just solved, on top of the next one */
+.passed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #dff3e4;
+  border-left: 4px solid #438462;
+  border-radius: 4px;
+  color: #23513a;
+}
+.passed span {
+  font-weight: 800;
+  color: #8a5a00;
+}
+.passed.fresh {
+  animation: passedIn 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.previous {
+  margin-bottom: 12px;
+}
+@keyframes passedIn {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passed.fresh {
+    animation: none;
+  }
 }

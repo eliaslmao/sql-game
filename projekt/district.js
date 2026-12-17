@@ -14,7 +14,7 @@ export const doors = [
   sites.filter(([, , , i]) => i !== 1),
   [
     [248, 238, 'Zum Platz', 1],
-    [78, 126, 'Hausaufgabe', 4],
+    [78, 126, 'Dein PC', 4],
     [412, 202, 'Bett', 7],
     [56, 236, 'Kleiderschrank', 8],
   ],

@@ -14,6 +14,16 @@ import {
 import { bugTask } from './bugs.js'
 import { faded, practise } from './memory.js'
 import { tired } from './energy.js'
+import {
+  branchOf,
+  nextJob,
+  nextDrill,
+  doneJobs,
+  contract,
+  drill,
+  heroes,
+  DRILLS,
+} from './loop.js'
 
 export const practiceKey = (n, k) => 'side' + n + '_' + k
 // All side tasks of a topic: two variants, the case steps and maybe a colleague.
@@ -23,6 +33,15 @@ export function topicTasks(n) {
   if (bug) list.push(['bug', bug])
   return list
 }
+// Each side task counts once. What is left to do, and what the food truck
+// serves again: finished tasks, and for a faded topic also its case steps.
+export const openTasks = (w, n) =>
+  topicTasks(n).filter(([k]) => !w.runs[practiceKey(n, k)])
+export const againTasks = (w, n) =>
+  topicTasks(n).filter(
+    ([k, t]) =>
+      w.runs[practiceKey(n, k)] || (faded(w, n) && t.source !== undefined),
+  )
 export function quests({
   state,
   w,
@@ -39,9 +58,49 @@ export function quests({
   tiredPanel,
   clock,
   offer,
+  found,
+  close,
+  reward,
+  compare,
 }) {
   const canStart = () => ready(w, completed())
   const here = (site) => siteOf(w.scene) === site
+  const topicsAt = (site) =>
+    missions.filter((x) => state.done[x.id] && theme(x.id).site === site)
+  const openAt = (site) =>
+    topicsAt(site).filter((x) => openTasks(w, x.id).length)
+  // Where something is left to do, by scene. Drives all blue stars.
+  function open() {
+    const desk = [0, 1, 2, 3, 4].map((scene) => {
+      const site = siteOf(scene)
+      return (
+        site >= 0 &&
+        (openAt(site).length > 0 ||
+          (scene !== 4 && nextJob(w, branchOf(scene)) !== undefined))
+      )
+    })
+    const stand = nextJob(w, 1) !== undefined,
+      training = nextDrill(w) !== undefined
+    return {
+      desk,
+      stand,
+      training,
+      scene: desk.map((x, i) => x || (i === 4 && (stand || training))),
+    }
+  }
+  // Nothing left here: say where the next work is.
+  function elsewhere() {
+    const places = stations
+      .map((name, i) => [name, openAt(i).length, i])
+      .filter(([, count, i]) => count && !here(i))
+      .map(([name, count]) => name + ' (' + count + ')')
+    return (
+      (places.length
+        ? '<p><b>Neue Nebenmissionen:</b> ' + places.join(', ') + '</p>'
+        : '') +
+      '<p class="dim">Erledigte und verblasste Aufträge gibt es am Foodtruck auf dem Kinoplatz noch einmal.</p>'
+    )
+  }
   const progress = () => {
     const n = completed(),
       lv = level(w, n)
@@ -112,9 +171,7 @@ export function quests({
       '<div class="legend">' +
       stations
         .map((name, i) => {
-          const count = missions.filter(
-            (x) => state.done[x.id] && theme(x.id).site === i,
-          ).length
+          const count = openAt(i).length
           const active = m && canStart() && theme(m.id).site === i
           return (
             '<button data-a="place-' +
@@ -125,7 +182,7 @@ export function quests({
             name +
             (active
               ? '　<span class="mainmark">!</span>'
-              : count || i
+              : open().scene[[0, 4, 2, 3][i]]
                 ? '　<span class="sidemark">★</span>'
                 : '') +
             (here(i) ? '　· Du bist hier' : '') +
@@ -133,7 +190,7 @@ export function quests({
             focus[i] +
             '</small><small>' +
             count +
-            (count === 1 ? ' Thema' : ' Themen') +
+            (count === 1 ? ' offenes Thema' : ' offene Themen') +
             (active ? ' · Hauptmission' : '') +
             '</small></button>'
           )
@@ -144,10 +201,7 @@ export function quests({
   }
   function board(filter = siteOf(w.scene)) {
     if (filter < 0) return document.querySelector('#mini').click()
-    const n = completed()
-    const topics = missions.filter(
-      (x) => state.done[x.id] && theme(x.id).site === filter,
-    )
+    const topics = openAt(filter)
     const help = topics
       .map((x) => bugTask(x.id))
       .filter((t) => t && !w.runs[practiceKey(t.id, 'bug')])
@@ -200,8 +254,12 @@ export function quests({
           : '') +
         (here(filter)
           ? row(
-              filter > 0 ? btn('job', 'Rollenauftrag · Münzen') : '',
-              filter === 1 ? btn('drill', 'SELECT-Training · Münzen') : '',
+              nextJob(w, branchOf(w.scene)) !== undefined
+                ? btn('job', 'Rollenauftrag · Münzen')
+                : '',
+              filter === 1 && nextDrill(w) !== undefined
+                ? btn('drill', 'SELECT-Training · Münzen')
+                : '',
             )
           : '') +
         (help.length && here(filter)
@@ -221,32 +279,38 @@ export function quests({
         (topics.length > 3
           ? '<input type="search" class="findtopic" placeholder="Thema, Person oder Level suchen …" aria-label="Themen durchsuchen">'
           : '') +
-        '<h3>Thema zum Üben wählen</h3><div class="cards">' +
-        entries +
-        '</div><p class="nohits" ' +
-        (entries ? 'hidden' : '') +
-        '>Hier gibt es noch keine passenden Übungen.</p>',
+        (entries
+          ? '<h3>Thema zum Üben wählen</h3><div class="cards">' +
+            entries +
+            '</div><p class="nohits" hidden>Dazu ist hier nichts offen.</p>'
+          : '<h3>Hier ist gerade nichts offen</h3>') +
+        elsewhere(),
     )
+    searchCards()
+  }
+  function searchCards() {
     const search = document.querySelector('.findtopic')
     if (search)
       search.oninput = () => {
         const q = search.value.toLowerCase().trim()
         const cards = [...document.querySelectorAll('.errand')]
         for (const card of cards)
-          card.hidden = !(card.textContent + ' ' + card.dataset.search)
+          card.hidden = !(card.textContent + ' ' + (card.dataset.search || ''))
             .toLowerCase()
             .includes(q)
         document.querySelector('.nohits').hidden = cards.some((c) => !c.hidden)
       }
   }
-  function topic(n) {
+  // again: at the food truck, with everything that is already done.
+  function topic(n, again = false) {
     if (!state.done[n]) return
     const { name, site } = theme(n),
       m = missions[n - 1],
-      there = here(site),
+      there = again ? w.scene === 1 : here(site),
       fade = faded(w, n)
     const { xp, coins } = sidePay(w, n)
-    const cards = topicTasks(n)
+    const tasks = again ? againTasks(w, n) : openTasks(w, n)
+    const cards = tasks
       .sort((a, b) => Number(!!b[1].bug) - Number(!!a[1].bug))
       .map(([k, t]) => {
         const runs = w.runs[practiceKey(n, k)] || 0
@@ -282,7 +346,7 @@ export function quests({
       })
       .join('')
     panel(
-      stations[site] + ' · ' + cast[m.actor],
+      again ? 'Foodtruck' : stations[site] + ' · ' + cast[m.actor],
       progress() +
         '<h2>Lv. ' +
         n +
@@ -290,34 +354,155 @@ export function quests({
         name +
         (fade ? ' · ◌ verblasst' : '') +
         '</h2>' +
-        (there
-          ? fade
-            ? '<p>Dieses Thema ist verblasst. Die nächste Lösung frischt es auf und bringt +2 WP.</p>'
-            : ''
-          : '<p class="dim">Diese Aufgaben warten in ' +
-            stations[site] +
-            '. Geh dorthin, um sie zu starten.</p>') +
-        row(btn('place-' + site, '← Themen vor Ort')) +
+        (!tasks.length
+          ? '<p>Alle Nebenmissionen zu diesem Thema sind erledigt.</p>'
+          : there
+            ? fade
+              ? '<p>Dieses Thema ist verblasst. Die nächste Lösung frischt es auf und bringt +2 WP.</p>'
+              : ''
+            : '<p class="dim">Diese Aufgaben warten in ' +
+              stations[site] +
+              '. Geh dorthin, um sie zu starten.</p>') +
+        row(
+          again
+            ? btn('truck', '← Foodtruck')
+            : btn('place-' + site, '← Themen vor Ort'),
+        ) +
         '<div class="cards">' +
         cards +
-        '</div>',
+        '</div>' +
+        (again || tasks.length ? '' : elsewhere()),
     )
   }
-  function suggestion(colleague = false) {
-    const list = missions.filter(
-      (m) => state.done[m.id] && here(theme(m.id).site),
+  // The food truck on the square serves finished work a second time.
+  function truck() {
+    if (w.scene !== 1) return
+    const card = (x) => {
+      const { site, name } = theme(x.id)
+      const tasks = againTasks(w, x.id)
+      return (
+        '<button class="errand' +
+        (faded(w, x.id) ? ' faded' : '') +
+        '" data-search="' +
+        esc(stations[site] + ' ' + x.steps.map((t) => t.lesson).join(' ')) +
+        '" style="--site:' +
+        colors[site] +
+        '" data-a="again-' +
+        x.id +
+        '"><span>Lv. ' +
+        x.id +
+        '</span><div><b>' +
+        name +
+        '</b><small>' +
+        stations[site] +
+        ' · ' +
+        x.title +
+        '</small></div><strong>' +
+        tasks.length +
+        ' ›</strong></button>'
+      )
+    }
+    const topics = missions.filter(
+      (x) => state.done[x.id] && againTasks(w, x.id).length,
     )
+    const old = topics.filter((x) => faded(w, x.id)),
+      rest = topics.filter((x) => !faded(w, x.id))
+    const jobs = [
+      ...doneJobs(w).map(([b, h, n]) => [
+        'rejob-' + b + '-' + h + '-' + n,
+        heroes[h],
+        contract(b, n, h).prompt,
+      ]),
+      ...Array.from({ length: Math.min(DRILLS, w.drills) }, (_, n) => [
+        'redrill-' + n,
+        'SELECT-Training',
+        drill(n).prompt,
+      ]),
+    ]
+    const finds = found()
+    const section = (title, count, body, isOpen) =>
+      count
+        ? '<details class="truckpart" ' +
+          (isOpen ? 'open' : '') +
+          '><summary>' +
+          title +
+          ' · ' +
+          count +
+          '</summary>' +
+          body +
+          '</details>'
+        : ''
+    panel(
+      'Foodtruck „Nachschlag“',
+      progress() +
+        '<p>' +
+        (topics.length || jobs.length || finds.length
+          ? 'Hier gibt es alles, was du schon erledigt hast, noch einmal. Verblasste Themen bringen beim Auffrischen +2 WP.'
+          : 'Noch ist die Karte leer. Was du erledigt hast, kannst du hier später wiederholen.') +
+        '</p>' +
+        (topics.length > 3
+          ? '<input type="search" class="findtopic" placeholder="Thema, Ort oder Level suchen …" aria-label="Erledigtes durchsuchen">'
+          : '') +
+        section(
+          '◌ Verblasst',
+          old.length,
+          '<div class="cards">' + old.map(card).join('') + '</div>',
+          true,
+        ) +
+        section(
+          'Erledigte Nebenmissionen',
+          rest.length,
+          '<div class="cards">' + rest.map(card).join('') + '</div>',
+          true,
+        ) +
+        section(
+          'Rollenaufträge und Training',
+          jobs.length,
+          '<div class="cards">' +
+            jobs
+              .map(
+                ([action, who, prompt]) =>
+                  '<button class="errand taskcard" data-a="' +
+                  action +
+                  '"><div><small>' +
+                  who +
+                  '</small>' +
+                  esc(prompt) +
+                  '</div><strong>' +
+                  coin +
+                  '</strong></button>',
+              )
+              .join('') +
+            '</div>',
+        ) +
+        section(
+          'Fundbüro',
+          finds.length,
+          '<p class="dim">Die Suche läuft in Studio 11.</p>' +
+            row(...finds.map(([i, title]) => btn('trail-' + i, title))),
+        ) +
+        '<p class="nohits" hidden>Dazu hast du noch nichts erledigt.</p>',
+    )
+    searchCards()
+  }
+  function suggestion(colleague = false) {
+    // Only what has not been done yet.
+    const list = openAt(siteOf(w.scene))
     if (colleague) {
       for (const m of list) {
         const bug = bugTask(m.id)
         if (bug && !w.runs[practiceKey(m.id, 'bug')])
           return { ...bug, key: 'bug' }
       }
-      if (!list.length && [2, 3].includes(w.scene))
+      if (
+        !list.length &&
+        [2, 3].includes(w.scene) &&
+        nextJob(w, branchOf(w.scene)) !== undefined
+      )
         return { who: w.scene === 2 ? 1 : 2, job: true }
     }
     for (const m of list.slice().reverse()) {
-      const pending = topicTasks(m.id).find(
+      const pending = openTasks(w, m.id).find(
         ([k]) => state.clock[practiceKey(m.id, k)],
       )
       if (pending)
@@ -330,9 +515,7 @@ export function quests({
     }
     const last = list.at(-1)
     if (!last) return false
-    const keys = topicTasks(last.id).map(([k]) => k)
-    const count = (k) => w.runs[practiceKey(last.id, k)] || 0
-    const key = keys.sort((a, b) => count(a) - count(b))[0]
+    const key = openTasks(w, last.id)[0][0]
     return key === 'bug'
       ? { ...bugTask(last.id), key }
       : { id: last.id, who: last.actor, key }
@@ -348,8 +531,10 @@ export function quests({
     const t = k === 'bug' ? bugTask(n) : sideTasks(n)[k]
     if (!t) return
     const site = theme(n).site
-    if (!here(site)) return walk(site, 'Diese Nebenmission')
     const key = practiceKey(n, k)
+    const again = w.scene === 1 && againTasks(w, n).some(([x]) => x === k)
+    if (!again && w.runs[key]) return topic(n)
+    if (!again && !here(site)) return walk(site, 'Diese Nebenmission')
     if (!state.clock[key] && tired(w)) return tiredPanel()
     const start = () =>
       work(
@@ -362,11 +547,13 @@ export function quests({
         0,
         true,
       )
+    // The truck skips the conversation: it has been heard already.
+    if (again) return start()
     return offer(requestFor(missions[n - 1], t), start, !!state.clock[key])
   }
-  function resolve(m, evidence) {
+  // proof: a model solution to compare with, if the task has one.
+  function resolve(m, proof) {
     const key = practiceKey(m.id, m.practice)
-    const wasReady = canStart()
     const time = clock.stop(key),
       solution = !!state.solution[key]
     const fade = !solution && practise(w, m.id)
@@ -375,38 +562,9 @@ export function quests({
       delete state[field][key]
     delete w.chat[key]
     save()
-    refresh()
-    panel(
-      'Nebenmission geschafft · ' + stations[siteOf(w.scene)],
-      progress() +
-        '<h1>+' +
-        got.xp +
-        ' XP　' +
-        coin +
-        ' +' +
-        got.coins +
-        (got.wp ? '　' + gem + ' +' + got.wp + ' WP' : '') +
-        '</h1>' +
-        (time.late
-          ? '<p class="dim">Über der Zeit: Münzen ja, aber keine XP und kein Zeitbonus. Mehr Zeit gibt es im Skilltree.</p>'
-          : time.fast
-            ? '<p class="dim">Schnell gelöst: Zeitbonus' +
-              (w.skills.serie1 && w.streak > 1 ? ' · Serie ' + w.streak : '') +
-              '</p>'
-            : '') +
-        (fade ? '<p>Thema aufgefrischt · +2 WP enthalten.</p>' : '') +
-        (solution ? '<p class="dim">Mit Musterlösung: keine WP.</p>' : '') +
-        (!wasReady && canStart()
-          ? '<h2>Neue Hauptmission · ' + current().title + '</h2>'
-          : '') +
-        evidence +
-        row(
-          canStart() && current() ? btn('next', 'Zur Hauptmission', true) : '',
-          btn('topic-' + m.id, 'Weiter üben', !canStart()),
-          btn('board', 'Anderes Thema'),
-          btn('tree', 'Skilltree'),
-        ),
-    )
+    close()
+    reward(got)
+    if (proof) compare(m, proof)
   }
   return {
     suggestion,
@@ -415,6 +573,9 @@ export function quests({
     mapLegend,
     next,
     topic,
+    truck,
+    open,
+    left: (n) => openTasks(w, n).length,
     begin,
     resolve,
     footer,

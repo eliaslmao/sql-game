@@ -168,7 +168,8 @@ export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
                 '" class="ticket' +
                 (s['star' + i] ? ' found' : '') +
                 '" ' +
-                (i >= chapter() ? 'disabled' : '') +
+                // Found things stay found; the food truck offers them again.
+                (i >= chapter() || s['star' + i] ? 'disabled' : '') +
                 '><span class="no">' +
                 String(i + 1).padStart(2, '0') +
                 '</span><span class="what">' +
@@ -287,5 +288,7 @@ export function hunt({ state, save, refresh, panel, btn, row, chapter, cast }) {
       clue()
     }
   })
-  return { active, target, visit, stars, list, clue }
+  const found = () =>
+    routes.map(([title], i) => [i, title]).filter(([i]) => s['star' + i])
+  return { active, target, visit, stars, list, clue, found }
 }

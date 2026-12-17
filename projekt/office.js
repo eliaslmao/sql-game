@@ -1,12 +1,13 @@
 import { market } from './market.js'
 import { westWing, wingWidth } from './fundbuero.js'
-import { town, sites, W, H } from './town.js'
+import { town, sites, truck, W, H } from './town.js'
 // Original 480 × 288 pixel stage. Map coordinates use the character's feet.
 import { doors, district, names, siteOf, windowXs } from './district.js'
 import { places } from './hunt.js'
 import { cue, locationSound, stepSound } from './sound.js'
 import { walkSpeed, walkCost, spend } from './energy.js'
 import { item, petArt } from './wardrobe.js'
+import { coin, gem } from './coin.js'
 import { first as messwerte } from './act-messwerte.js'
 export function office(canvas, interact, progress) {
   let c = canvas.getContext('2d')
@@ -639,22 +640,41 @@ export function office(canvas, interact, progress) {
     }
     text(primary ? '!' : '★', p.x + 0.5, y + 11, primary ? ink : '#153568', 11)
   }
-  // What the player carries, held at the side.
+  // The item taken out of the bag, held at the side.
   function carried() {
-    const items = errand.carrying || []
+    const held = errand.held
+    if (!held) return
     const x = Math.round(player.x) + 6,
       y = Math.round(player.y) - 11
-    if (items.includes('stick')) {
+    if (held === 'stick') {
       box(x - 1, y, 8, 5, '#73d5c0')
       r(x + 6, y + 1, 3, 3, light)
     }
-    if (items.includes('liste')) {
+    // Printouts, folder, ticket and pass differ in paper and print.
+    const paper = {
+      liste: [light, '#7a6f93', '#7a6f93'],
+      preisliste: [light, '#7a6f93', '#c98a4b'],
+      presseliste: [light, '#415da1', '#7a6f93'],
+      mappe: ['#6ba2e3', light, light],
+      lieferschein: ['#fff4c9', '#c98a4b', '#7a6f93'],
+      unterschrift: ['#fff4c9', '#c98a4b', '#ec555f'],
+      kurve: [light, '#ec555f', '#438462'],
+      ticket: ['#6fb3a8', light, gold],
+      pass: ['#e3c25b', light, ink],
+    }[held]
+    if (paper) {
       r(x - 1, y - 1, 7, 9, ink)
-      r(x, y, 5, 7, light)
-      r(x + 1, y + 2, 3, 1, '#7a6f93')
-      r(x + 1, y + 4, 3, 1, '#7a6f93')
+      r(x, y, 5, 7, paper[0])
+      r(x + 1, y + 2, 3, 1, paper[1])
+      r(x + 1, y + 4, 3, 1, paper[2])
     }
-    if (items.includes('marker'))
+    if (held === 'sensor') {
+      r(x, y - 4, 4, 12, ink)
+      r(x + 1, y - 3, 2, 7, light)
+      r(x + 1, y, 2, 4, '#ec555f')
+      r(x + 1, y + 5, 2, 2, '#6fe4d2')
+    }
+    if (held === 'marker')
       for (const [dy, c] of [
         [0, '#438462'],
         [4, '#4a4458'],
@@ -663,7 +683,7 @@ export function office(canvas, interact, progress) {
         r(x, y + dy, 5, 2, c)
         r(x + 5, y + dy, 2, 2, light)
       }
-    if (items.includes('aepfel'))
+    if (held === 'aepfel')
       for (const [dx, dy] of [
         [0, 4],
         [4, 4],
@@ -847,6 +867,65 @@ export function office(canvas, interact, progress) {
     }
     carried()
   }
+  // What a finished task brought rises above the head: XP, coins, WP, one
+  // after the other. It waits until no window covers the office.
+  const RISE = 2300,
+    GAP = 750
+  let gains = [],
+    gainStart = null,
+    afterGains = null
+  const icon = (svg) => {
+    const img = new Image()
+    img.src =
+      'data:image/svg+xml,' +
+      encodeURIComponent(
+        svg.replace(
+          '<svg ',
+          '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" ',
+        ),
+      )
+    return img
+  }
+  const coinIcon = icon(coin),
+    gemIcon = icon(gem)
+  function floating(t) {
+    if (!gains.length && !afterGains) return
+    if (gainStart === null) {
+      if (canvas.ownerDocument.querySelector('dialog[open]')) return
+      gainStart = t
+    }
+    if (!gains.length || t - gainStart > gains.length * GAP + 350) {
+      // The level-up follows once the last reward has appeared.
+      afterGains?.()
+      afterGains = null
+    }
+    c.save()
+    c.font = '800 10px Office, Arial'
+    c.textAlign = 'left'
+    c.lineJoin = 'round'
+    c.lineWidth = 3
+    c.strokeStyle = ink
+    for (const [i, gain] of gains.entries()) {
+      const { label, color, img } = gain
+      const u = (t - gainStart - i * GAP) / RISE
+      if (u >= 0 && !gain.heard) {
+        gain.heard = true
+        if (gain.sound) cue(gain.sound)
+      }
+      if (u < 0 || u > 1) continue
+      const wide = c.measureText(label).width + (img ? 12 : 0)
+      const x = Math.round(player.x - wide / 2)
+      // Without motion they stand still, one above the other.
+      const y = Math.round(player.y) - 30 - (reduced.matches ? i * 13 : u * 42)
+      c.globalAlpha = Math.min(1, u * 8, (1 - u) * 4)
+      c.strokeText(label, x, y)
+      c.fillStyle = color
+      c.fillText(label, x, y)
+      if (img?.complete) c.drawImage(img, x + wide - 10, y - 9, 10, 10)
+    }
+    c.restore()
+    if (t - gainStart > RISE + (gains.length - 1) * GAP) gains = []
+  }
   let stride = 0,
     nextStride = 19,
     foot = 1
@@ -877,6 +956,9 @@ export function office(canvas, interact, progress) {
   ]
   const bedDistance = (x, y) =>
     Math.hypot(Math.max(382 - x, 0, x - 452), Math.max(156 - y, 0, y - 190))
+  // The wardrobe opens from the front and from the side.
+  const closetDistance = (x, y) =>
+    Math.hypot(Math.max(30 - x, 0, x - 82), Math.max(176 - y, 0, y - 230))
   let nearby = null,
     helper = null
   // Tarek runs the control desk in Studio 12. Errands send you to him.
@@ -1394,6 +1476,13 @@ export function office(canvas, interact, progress) {
           nearby = { name: 'Pflanze', index: greenery[j].index ?? 40 + j }
       }
     }
+    if (target >= 0 && scene === 1) {
+      const close =
+        Math.hypot(player.x - truck.at[0], player.y - truck.at[1]) < 24
+      if (close) nearby = { name: 'Foodtruck', index: 'truck' }
+      label(truck.x - 33, truck.y - 55, 66, (close ? 'E · ' : '') + 'Foodtruck')
+    }
+    const { open } = progress()
     if (target >= 0)
       for (const d of doors[scene]) {
         const [x, y, title] = d
@@ -1401,51 +1490,64 @@ export function office(canvas, interact, progress) {
           !nearby &&
           (d[3] === 7
             ? bedDistance(player.x, player.y) < 18
-            : Math.hypot(player.x - x, player.y - y) < (d[3] === 1 ? 22 : 32))
+            : d[3] === 8
+              ? closetDistance(player.x, player.y) < 22
+              : Math.hypot(player.x - x, player.y - y) < (d[3] === 1 ? 22 : 32))
         if (active) portal = d
-        if (scene === 1)
-          marker(
-            { x, y: y - (d[3] === 4 ? 49 : 56) },
-            t,
-            siteOf(d[3]) === mainSite ? '!' : errand.scene === d[3] ? '✉' : '★',
-          )
-        else if ([4, 9, 12].includes(d[3]))
+        // A blue star only where something is left to do.
+        const sign =
+          scene === 1
+            ? siteOf(d[3]) === mainSite
+              ? '!'
+              : errand.scene === d[3]
+                ? '✉'
+                : open.scene[d[3]] && '★'
+            : d[3] === 4
+              ? siteOf(scene) === mainSite
+                ? '!'
+                : open.desk[scene] && '★'
+              : d[3] === 9
+                ? errand.place === 'Obststand'
+                  ? '✉'
+                  : open.stand && '★'
+                : d[3] === 12 && open.training && '★'
+        if (sign && scene === 1)
+          marker({ x, y: y - (d[3] === 4 ? 49 : 56) }, t, sign)
+        else if (sign)
           marker(
             {
-              x: d[3] === 4 ? x + (scene === 4 ? 47 : 26) : x,
-              y: scene === 4 ? y - 15 : y - 8,
+              // At home above the chair, clear of the plant.
+              x: d[3] === 4 ? x + [0, 0, -6, 26, 47][scene] : x,
+              y: y + [0, 0, 10, -8, -15][scene],
             },
             t,
-            d[3] === 4 && siteOf(scene) === mainSite
-              ? '!'
-              : d[3] === 9 && errand.place === 'Obststand'
-                ? '✉'
-                : '★',
+            sign,
           )
+        // Only ways out and the houses outside carry a plate. Objects show
+        // their name in the E hint, as in Studio 11.
+        if (scene !== 1 && d[3] !== 1) continue
         const w = title.length * 4 + 22
         label(
           x - w / 2,
-          y -
-            (scene === 1
-              ? d[3] === 4
-                ? 66
-                : 73
-              : y === 238
-                ? 0
-                : d[3] === 7
-                  ? 55
-                  : d[3] === 8
-                    ? 71
-                    : scene === 4 && d[3] !== 4
-                      ? 20
-                      : 25),
+          y - (scene === 1 ? (d[3] === 4 ? 66 : 73) : 0),
           w,
           (active ? 'E · ' : '') + title,
         )
       }
     if (scene) {
-      if (nearby && !paused) hint(player.x, player.y - 36, nearby.name)
+      const object = scene > 1 && portal && portal[3] !== 1 ? portal[2] : ''
+      // The truck carries its own plate.
+      const name = (scene !== 1 && nearby?.name) || object
+      if (name && !paused && !gains.length)
+        hint(
+          scene === 1
+            ? player.x
+            : Math.max(58, Math.min(422, Math.round(player.x))),
+          Math.round(player.y) - 36,
+          name,
+        )
       me(world, dt, stride ? foot : 0)
+      floating(t)
       if (scene === 1) {
         c.restore()
         rainfall(t)
@@ -1552,8 +1654,10 @@ export function office(canvas, interact, progress) {
       if (!nearby && Math.hypot(player.x - mira.x, player.y - mira.y) < 24)
         nearby = { name: 'Mira', index: 'mira' }
     }
-    if (target >= 0) marker(spots[target], t, mainSite === 0 ? '!' : '★')
-    else
+    if (target >= 0) {
+      if (mainSite === 0 || open.desk[0])
+        marker(spots[target], t, mainSite === 0 ? '!' : '★')
+    } else
       for (const [x, y] of places) {
         const a = Math.round(Math.sin(t / 300 + x))
         r(x - 2, y + a, 5, 1, gold)
@@ -1635,12 +1739,13 @@ export function office(canvas, interact, progress) {
       .filter((a) => distance(a) <= range(a))
       .sort((a, b) => distance(a) - distance(b))[0]
     if (nearby) near = nearby
-    if (near && !paused && !portal)
+    if (near && !paused && !portal && !gains.length)
       hint(
         Math.max(cameraX + 40, Math.min(cameraX + 440, Math.round(player.x))),
         Math.round(player.y) - 36,
         near.name,
       )
+    floating(t)
     c.restore()
     requestAnimationFrame(draw)
   }
@@ -1794,6 +1899,13 @@ export function office(canvas, interact, progress) {
         return walk(greenery[j].x, greenery[j].y, 15, () =>
           interact(greenery[j].index ?? 40 + j),
         )
+      if (
+        scene === 1 &&
+        Math.abs(truck.x - x) <= 34 &&
+        y >= truck.y - 56 &&
+        y <= truck.y + 8
+      )
+        return walk(...truck.at, 10, () => interact('truck'))
       const door = doors[scene]?.find(([a, b, title, k]) => {
         if (scene === 1)
           return (
@@ -1808,7 +1920,7 @@ export function office(canvas, interact, progress) {
             bedDistance(x, y) === 0 ||
             (x >= 382 && x <= 452 && y >= 148 && y <= 156)
           )
-        if (k === 8) return x >= 28 && x <= 84 && y >= 166 && y <= 232
+        if (k === 8) return closetDistance(x, y) <= 8
         if (k === 1) return Math.abs(x - a) < 34 && y >= 234 && y <= 255
         return Math.abs(a - x) < 37 && y >= b - 52 && y <= b + 4
       })
@@ -1822,6 +1934,12 @@ export function office(canvas, interact, progress) {
             7,
             () => interact(27),
           )
+        }
+        if (door[3] === 8) {
+          if (closetDistance(player.x, player.y) < 22) return interact(28)
+          // The nearer side: in front of it or to its right.
+          const side = player.y < 226
+          return walk(side ? 94 : 56, side ? 204 : 236, 12, () => interact(28))
         }
         return walk(door[0], door[1], door[3] === 1 ? 14 : 25, () =>
           interact(20 + door[3]),
@@ -1875,11 +1993,30 @@ export function office(canvas, interact, progress) {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
   window.addEventListener('blur', () => keys.clear())
-  return (b) => {
+  const pause = (b) => {
     goal = null
     paused = b
     keys.clear()
   }
+  pause.reward = ({ xp, coins, wp }) => {
+    gains = [
+      xp && { label: '+' + xp + ' XP', color: green },
+      coins && {
+        label: '+' + coins,
+        color: gold,
+        img: coinIcon,
+        sound: 'coins',
+      },
+      wp && { label: '+' + wp, color: '#8fd0ff', img: gemIcon, sound: 'wp' },
+    ].filter(Boolean)
+    gainStart = null
+  }
+  // Runs fn after the rising rewards, as soon as no window is open.
+  pause.after = (fn) => {
+    afterGains = fn
+    if (!gains.length) gainStart = null
+  }
+  return pause
 }
 const sprite = [
   '     ######     ',

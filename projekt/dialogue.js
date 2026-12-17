@@ -214,22 +214,24 @@ export function dialogue({ root, pause, voice, cue }) {
     const last = t.page === t.pages.length - 1
     if (last && t.choices.length) {
       frameEl.classList.add('asking')
-      choices.innerHTML = t.choices
-        .map(
-          ([label, action], i) =>
-            '<button ' +
-            (typeof action === 'string'
-              ? 'data-a="' + action + '"'
-              : 'data-choice="' + i + '"') +
-            (i ? '' : ' class="primary"') +
-            '>' +
-            label +
-            '</button>',
-        )
-        .join('')
+      choices.innerHTML = answers(t.choices)
       choices.querySelector('button').focus({ preventScroll: true })
     } else frameEl.classList.add('waiting')
   }
+  const answers = (list) =>
+    list
+      .map(
+        ([label, action], i) =>
+          '<button ' +
+          (typeof action === 'string'
+            ? 'data-a="' + action + '"'
+            : 'data-choice="' + i + '"') +
+          (i ? '' : ' class="primary"') +
+          '>' +
+          label +
+          '</button>',
+      )
+      .join('')
   function tick(now) {
     const t = talk
     if (!t) return
@@ -302,6 +304,19 @@ export function dialogue({ root, pause, voice, cue }) {
     el('.who b').textContent = name
     el('.who small').textContent = role
     talk = { text, choices: options, onEnd, onCancel: onCancel ?? onEnd }
+    // A question keeps the right side free for its answers from the start,
+    // so neither the box nor the text moves when they appear.
+    frameEl.classList.toggle('question', options.length > 0)
+    frameEl.style.setProperty('--options', options.length)
+    // The answers sit at the right edge, as wide as the longest one.
+    if (options.length) {
+      choices.innerHTML = answers(options)
+      choices.style.width = 'max-content'
+      const wide = Math.ceil(choices.getBoundingClientRect().width) + 1
+      choices.style.width = ''
+      choices.innerHTML = ''
+      frameEl.style.setProperty('--wide', wide + 'px')
+    }
     layout()
     // Only recorded clips play. Unvoiced lines run as text.
     const media = clip && voiceTiming[clip] ? voice(clip) : null
@@ -332,6 +347,10 @@ export function dialogue({ root, pause, voice, cue }) {
     talk.last = 0
     frame = requestAnimationFrame(tick)
   }
+  // The mouse moves the same cursor as the keys.
+  box.addEventListener('pointermove', (e) =>
+    e.target.closest('.choices button')?.focus({ preventScroll: true }),
+  )
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-choice]')
     if (b && talk) {

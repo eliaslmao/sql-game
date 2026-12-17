@@ -79,21 +79,26 @@ try {
   assert.equal(await p.inputValue('#sql'), 'SELECT nr FROM buchung')
   for (let i = 1; i <= 2; i++) {
     if (i === 2) {
+      await p.click('#quest [data-a=board]')
       await click('topic-1')
-      await click('side-1-1')
+      // What is done cannot be started a second time here.
+      assert.equal(await p.locator('dialog [data-a="side-1-1"]').count(), 0)
+      await click('side-1-0')
       await acceptSide(p)
     }
-    await p.fill('#sql', sideTasks(1)[1].answer)
+    await p.fill('#sql', sideTasks(1)[2 - i].answer)
     await click('submit')
     await p.waitForSelector('#sql', { state: 'detached' })
     const save = await saved()
     assert.equal(save.world.totalXP, base + i * 22)
     assert.equal(save.world.coins, i * 40)
-    assert.equal(save.world.runs.side1_1, i)
+    assert.equal(save.world.runs.side1_1, 1)
+    assert.equal(save.world.runs.side1_0, i === 2 ? 1 : undefined)
     assert.equal(Object.keys(save.done).length, 21)
-    assert.equal(await p.locator('dialog [data-a=next]').count(), i - 1)
+    assert.equal(await p.locator('dialog[open]').count(), 0)
+    assert.equal(await p.locator('#quest [data-a=next]').count(), i - 1)
   }
-  await click('next')
+  await p.click('#quest [data-a=next]')
   assert.equal((await saved()).world.scene, 0)
   assert.match(await p.innerText('dialog'), /Kinoplatz|Markt/)
   await click('close')
@@ -109,7 +114,7 @@ try {
   await p.click('#mini')
   await click('place-0')
   await click('topic-1')
-  await click('side-1-0')
+  await click('side-1-2')
   await acceptSide(p)
   await p.fill('#sql', 'select nr')
   await click('close')
@@ -118,7 +123,7 @@ try {
   assert.equal(await p.inputValue('#sql'), 'SELECT a')
   assert.deepEqual(errors, [])
   console.log(
-    'Level 21 → 22 über zwei Wiederholungen von Level 1, Anwesenheit, Entwürfe und Suche OK',
+    'Level 21 → 22 über zwei Nebenmissionen von Level 1, Anwesenheit, Entwürfe und Suche OK',
   )
 } finally {
   await browser.close()

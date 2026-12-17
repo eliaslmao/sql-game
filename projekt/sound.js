@@ -385,8 +385,47 @@ export function locationSound(value) {
   scene = value
   mix()
 }
+// Rewards: [frequency, start, level, length, shape]. Two bright coin notes, a
+// glassy sparkle for knowledge points and a fanfare with a closing chord.
+const jingles = {
+  coins: [
+    [988, 0, 0.034, 0.12, 'square'],
+    [1319, 0.08, 0.034, 0.5, 'square'],
+    [2637, 0.08, 0.014, 0.35, 'sine'],
+  ],
+  wp: [
+    ...[1047, 1319, 1568, 2093, 2637].map((hz, i) => [
+      hz,
+      i * 0.06,
+      0.06,
+      0.65,
+      'sine',
+    ]),
+    [1047, 0.02, 0.03, 0.8, 'triangle'],
+    [3136, 0.34, 0.025, 0.8, 'sine'],
+  ],
+  levelup: [
+    ...[523, 659, 784].map((hz, i) => [hz, i * 0.1, 0.1, 0.22, 'triangle']),
+    ...[523, 659, 784].map((hz, i) => [hz, i * 0.1, 0.02, 0.16, 'square']),
+    ...[523, 659, 784, 1047].map((hz) => [hz, 0.32, 0.075, 1.5, 'triangle']),
+    [1047, 0.32, 0.022, 0.7, 'square'],
+    [131, 0.32, 0.12, 1.2, 'sine'],
+    ...[1568, 2093, 2637, 3136].map((hz, i) => [
+      hz,
+      0.5 + i * 0.08,
+      0.03,
+      0.7,
+      'sine',
+    ]),
+  ],
+}
 export function cue(event) {
   if (!effects || prefs.muted || !prefs.effects) return
+  if (jingles[event]) {
+    for (const [hz, at, level, length, shape] of jingles[event])
+      tone(effects, hz, ctx.currentTime + at, level, 0.006, length, shape)
+    return
+  }
   const notes = {
     tap: [490],
     door: [247, 370],

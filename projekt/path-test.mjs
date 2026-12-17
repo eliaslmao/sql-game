@@ -74,10 +74,17 @@ export async function openTopic(page, id) {
   for (let k = 0; id > 1 && !(await ready()); k++) {
     assert.ok(k < 8, 'Zu viele Nebenmissionen vor Fall ' + id)
     const tasks = sideTasks(id - 1)
-    await page.locator('#quest [data-a=board]').click()
-    await click('topic-' + (id - 1))
+    if (k < tasks.length) {
+      await page.locator('#quest [data-a=board]').click()
+      await click('topic-' + (id - 1))
+    } else {
+      // Everything is done once: the food truck serves it again.
+      await arrive(page, 1, true)
+      await press(page, 'truck')
+      await click('again-' + (id - 1))
+    }
     await click('side-' + (id - 1) + '-' + (k % tasks.length))
-    await acceptSide(page)
+    if (k < tasks.length) await acceptSide(page)
     const task = tasks[k % tasks.length]
     if (task.trace)
       for (let i = 1; i < task.trace.length; i++) await click('sim-' + i)
@@ -85,9 +92,20 @@ export async function openTopic(page, id) {
     await click('submit')
     if (task.recall) await click('compare')
     await page.waitForSelector('#sql', { state: 'detached' })
-    assert.match(await page.innerText('dialog'), /Nebenmission geschafft/)
-    await click('close')
+    // No window afterwards: the reward rises above the head.
+    assert.match(await page.locator('#gain').textContent(), /Münzen/)
+    if (await page.isVisible('#talk')) await page.keyboard.press('Escape')
+    assert.equal(await page.locator('dialog[open]').count(), 0)
   }
   await arrive(page, theme(id).site)
   assert.equal(await ready(), 1)
+}
+// After a correct answer the next part opens at once; the last part closes
+// the window.
+export async function solved(page, m, j) {
+  if (j + 1 < m.steps.length)
+    await page.waitForSelector(
+      'dialog .tag:has-text("Teil ' + (j + 2) + ' von")',
+    )
+  else await page.waitForSelector('#sql', { state: 'detached' })
 }

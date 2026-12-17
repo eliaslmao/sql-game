@@ -1,4 +1,4 @@
-import { openTopic, skipTalk, press, answer } from './path-test.mjs'
+import { openTopic, skipTalk, press, answer, solved } from './path-test.mjs'
 import { chromium, firefox } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
@@ -69,7 +69,6 @@ try {
       await click('exam-finish')
     } else {
       for (const [j, t] of m.steps.entries()) {
-        if (j) await click('continue')
         if (t.rehearsal) {
           for (const action of ['help', 'ref', 'teacher'])
             assert.equal(
@@ -143,16 +142,16 @@ try {
         } else await answer(page, t)
         if (t.paper) assert.match(await page.innerText('#timer'), /\d+:\d\d/)
         await click('submit')
+        if (t.recall) await click('compare')
+        await solved(page, m, j)
         if (t.after) {
-          await page.waitForSelector('dialog .erm')
+          await page.click('dialog .previous summary')
+          await page.waitForSelector('dialog .previous .erm')
           if (m.id === 104) await snap('paper')
         }
-        if (t.recall) await click('compare')
-        await page.waitForSelector('#sql', { state: 'detached' })
       }
     }
     await skipTalk(page)
-    if (m.id !== 85) assert.ok((await page.innerText('.handoff p')).length > 30)
     if (m.id === PREMIERE) await snap('premiere')
     if (m.id === LAST) {
       assert.match(
@@ -180,7 +179,8 @@ try {
       }
       await snap('end')
     }
-    await click('close')
+    if (await page.isVisible('#talk')) await page.keyboard.press('Escape')
+    if (await page.locator('dialog[open]').count()) await click('close')
     assert.equal(Object.keys((await saved()).done).length, m.id)
   }
   await page.reload()

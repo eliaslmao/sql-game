@@ -116,13 +116,15 @@ try {
   await point(104, 178)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
-  await shot('botengang-fertig', 'dialog')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const after = await saved()
   assert.equal(after.world.coins - before.world.coins, chains[0].reward.coins)
   assert.equal(after.world.cash - before.world.cash, chains[0].reward.wp)
   assert.equal(after.world.errands.funkstille.done, true)
-  await p.click('dialog [data-a="close"]')
   assert.equal(await p.isVisible('#errand'), false)
   await point(104, 178)
   await p.waitForSelector('#talk:not([hidden])')
@@ -181,7 +183,11 @@ try {
   await point(214, 212)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const end = await saved()
   assert.equal(end.world.coins - start.world.coins, pass.reward.coins)
   assert.equal(end.world.errands.pass.done, true)
@@ -231,7 +237,11 @@ try {
   await archive()
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const delivery = await saved()
   assert.ok(delivery.world.errands.stick.done)
   assert.equal(delivery.world.bag.length, 0)
@@ -285,7 +295,11 @@ try {
   await point(338, 200)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const back = await saved()
   assert.equal(back.world.coins - home.world.coins, sam.reward.coins)
   assert.equal(back.world.errands.sam.done, true)
@@ -334,12 +348,15 @@ try {
   await point(104, 178)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const signed = await saved()
   assert.ok(signed.world.errands.presse.done)
   assert.equal(signed.world.bag.length, 0)
   assert.equal(signed.world.coins - back.world.coins, press.reward.coins)
-  await p.click('dialog [data-a="close"]')
   await shot('studio12-presse')
   assert.deepEqual(errors, [])
   console.log('Botengang Pressemappe mit Ausdruck und Unterschrift OK')
@@ -390,7 +407,11 @@ try {
   await point(104, 178)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const connected = await saved()
   assert.equal(
     connected.world.coins - ordered.world.coins,
@@ -398,7 +419,6 @@ try {
   )
   assert.equal(connected.world.errands.schrank.done, true)
   assert.deepEqual(connected.world.bag, [])
-  await p.click('dialog [data-a="close"]')
   await shot('studio12-spiegel')
   assert.deepEqual(errors, [])
   console.log('Botengang Zweiter Schrank: Nika, Terminal, Ari, Tarek OK')
@@ -476,12 +496,15 @@ try {
   await point(87, 128)
   await p.waitForSelector('#talk:not([hidden])')
   await skipTalk(p)
-  await p.waitForSelector('dialog:has-text("Botengang erledigt")')
+  await p.waitForFunction(() =>
+    /WP/.test(document.querySelector('#gain').textContent),
+  )
+  await skipTalk(p)
+  await p.evaluate(() => (document.querySelector('#gain').textContent = ''))
   const done = await saved()
   assert.equal(done.world.coins - lab.world.coins, sensor.reward.coins)
   assert.equal(done.world.errands.sensor.done, true)
   assert.equal(done.world.bag.length, 0)
-  await p.click('dialog [data-a="close"]')
   await go(0)
   await shot('studio11-kurven')
   assert.deepEqual(errors, [])

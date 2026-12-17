@@ -92,8 +92,39 @@ export function init(state, count) {
   w.drills ??= 0
   w.stories ??= [0, 0, 0, 0]
   w.xp[3] ??= 0
+  if (!w.did) {
+    // Saves from before one-off jobs: what each person has surely done.
+    w.did = {}
+    if (w.stories[0])
+      for (let b = 0; b < 3; b++)
+        for (let n = 0; n < Math.min(3, w.rep[b]); n++)
+          w.did[jobKey(b, 0, n)] = true
+    for (let h = 1; h < 4; h++)
+      for (let n = 0; n < w.stories[h]; n++) w.did[jobKey(0, h, n)] = true
+  }
   if (fresh) w.v = 2
   return w
+}
+// Role jobs are one-off too: three per branch for Elias (four at home) and
+// three per colleague. The key says which one is done.
+const rounds = (b, h) => (h === 0 && b === 0 ? [0, 1, 2, 5] : [0, 1, 2])
+export const jobKey = (b, h, n) => (h ? h + '-' + n : '0-' + b + '-' + n)
+export const DRILLS = 5
+export const branchOf = (scene) => [null, null, 0, 2, 1][scene]
+// The next job nobody has done yet, or undefined.
+export const nextJob = (w, b, h = w.hero) =>
+  b == null ? undefined : rounds(b, h).find((n) => !w.did[jobKey(b, h, n)])
+export const nextDrill = (w) => (w.drills < DRILLS ? w.drills : undefined)
+// Finished jobs for the food truck: [branch, hero, round].
+export function doneJobs(w) {
+  const list = []
+  for (let b = 0; b < 3; b++)
+    for (const n of rounds(b, 0))
+      if (w.did[jobKey(b, 0, n)]) list.push([b, 0, n])
+  for (let h = 1; h < 4; h++)
+    for (const n of rounds(0, h).slice(0, 3))
+      if (w.did[jobKey(0, h, n)]) list.push([Math.min(h, 2), h, n])
+  return list
 }
 export function drill(n) {
   const [table, cols, reason] = [
@@ -351,6 +382,8 @@ export function loop({
   clock,
   tiredPanel,
   offer,
+  reward: gain,
+  tell,
 }) {
   const commit = () => {
     save()
@@ -477,29 +510,34 @@ export function loop({
     commit()
     close()
   }
-  function job(training = false, resume = false) {
+  // again: a finished job [branch, hero, round] repeated at the food truck.
+  // Returns false when there is nothing left to do here.
+  function job(training = false, resume = false, again = null) {
+    const h = again ? again[1] : w.hero
+    const b = again ? again[0] : branchOf(w.scene)
+    const n = again ? again[2] : training ? nextDrill(w) : nextJob(w, b, h)
+    if (again ? w.scene !== 1 : b == null || (training && w.scene !== 4))
+      return false
+    if (n === undefined) return false
     if (!resume && tired(w)) return tiredPanel()
-    const b = [null, null, 0, 2, 1][w.scene]
-    if (b == null || (training && w.scene !== 4)) return
-    const n = training ? w.drills : w.rep[b],
-      h = w.hero
     const t = training ? drill(n) : contract(b, n, h),
-      key = training ? 'training' : b + '-' + h,
+      key =
+        (again ? 'r' + n + '-' : '') + (training ? 'training' : b + '-' + h),
       reward = training ? 20 : pay(b)
-    if (!resume)
+    // The truck skips the conversation: the story has been told already.
+    if (!resume && !again)
       return offer(shiftRequest(b, n, h, training, t), () =>
         job(training, true),
       )
     show(
-      names[w.scene] + ' · ' + heroes[h],
+      (again ? 'Foodtruck' : names[w.scene]) + ' · ' + heroes[h],
       '<div class="grid"><div><span class="tag">' +
         (training ? 'SELECT-Training' : branches[b]) +
-        ' · Runde ' +
-        (n + 1) +
+        (again ? ' · Wiederholung' : '') +
         ' · +' +
         reward +
         ' Münzen</span>' +
-        (!training && w.stories[h] < 3
+        (!training && !again && w.stories[h] < 3
           ? '<p><b>' +
             arcs[h][0] +
             ' · ' +
@@ -540,7 +578,8 @@ export function loop({
     attach(input, w, t, setup(0))
     const call = document.querySelector('[data-a=call]')
     if (call)
-      call.onclick = () => tutor(t, input.value, id, () => job(training, true))
+      call.onclick = () =>
+        tutor(t, input.value, id, () => job(training, true, again))
     let seq = 0
     async function check(submit) {
       const stamp = ++seq
@@ -562,61 +601,32 @@ export function loop({
         return
       }
       const time = clock.stop(id)
-      const finale = !training && w.stories[h] === 2
-      if (!training) w.stories[h] = Math.min(3, w.stories[h] + 1)
+      const finale = !training && !again && w.stories[h] === 2
+      if (!training && !again) w.stories[h] = Math.min(3, w.stories[h] + 1)
       const got = finishSide(w, id, {
         ...time,
         base: reward + (finale ? 30 : 0),
         xp: false,
       })
-      cue('coin')
-      w.xp[h]++
-      if (training) {
-        w.drills++
-        delete w.draft[key]
-        delete w.chat['job' + key]
-      } else w.rep[b]++
+      cue('pass')
+      w.xp[w.hero]++
+      if (training && !again) w.drills++
+      if (!training) {
+        w.rep[b]++
+        w.did[jobKey(b, h, n)] = true
+      }
+      delete w.draft[key]
+      delete w.chat['job' + key]
       w.jobs++
-      if (!training)
+      if (!training && !again)
         for (let i = 0; i < 4; i++) {
           delete w.draft[b + '-' + i]
           delete w.chat['job' + b + '-' + i]
         }
       commit()
-      panel(
-        'Auftrag erfüllt',
-        '<h1>' +
-          coin +
-          ' +' +
-          got.coins +
-          (got.wp ? '　' + gem + ' +' + got.wp + ' WP' : '') +
-          '</h1>' +
-          (time.late
-            ? '<p class="dim">Über der Zeit: kein Zeitbonus.</p>'
-            : time.fast
-              ? '<p class="dim">Schnell gelöst: Zeitbonus enthalten.</p>'
-              : '') +
-          (finale
-            ? '<div class="notice"><b>' +
-              arcs[h][0] +
-              ' · +30 Münzen enthalten</b><p>' +
-              readLine(arcs[h][2]) +
-              arcs[h][2] +
-              '</p></div>'
-            : '') +
-          '<p>' +
-          heroes[h] +
-          ' · Stufe ' +
-          (1 + bonus()) +
-          ' · Noch ' +
-          (3 - (w.xp[h] % 3)) +
-          ' Runden bis zur nächsten Stufe.</p>' +
-          row(
-            btn(training ? 'drill' : 'job', 'Nächste Runde', true),
-            btn('tree', 'Skilltree'),
-            btn('close', 'Feierabend'),
-          ),
-      )
+      close()
+      gain(got)
+      if (finale) tell(arcs[h][0], arcs[h][2])
     }
     document.querySelector('[data-a=turn]').onclick = () => check(true)
     document.querySelector('[data-a=tryjob]').onclick = () => check(false)
@@ -627,6 +637,13 @@ export function loop({
     if (a === 'tree') tree()
     if (a === 'upgrades') upgrades()
     if (a === 'drill') job(true)
+    if (a === 'redrill') job(true, false, [1, 0, i])
+    if (a === 'rejob')
+      job(
+        false,
+        false,
+        e.target.closest('button').dataset.a.split('-').slice(1).map(Number),
+      )
     if (a === 'skill' && buySkill(w, k, lv())) {
       commit()
       cue('pass')

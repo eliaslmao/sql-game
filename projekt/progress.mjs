@@ -5,7 +5,7 @@ import { sideTasks } from './errands.js'
 import { contract } from './loop.js'
 import { need } from './levels.js'
 import { theme } from './errands.js'
-import { arrive, skipTalk, acceptSide } from './path-test.mjs'
+import { arrive, skipTalk, acceptSide, solved } from './path-test.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 mkdirSync('.test', { recursive: true })
@@ -125,27 +125,40 @@ try {
   await click('accept')
   await speak()
   for (const [j, t] of missions[0].steps.entries()) {
-    if (j) await click('continue')
     await p.fill('#sql', t.answer)
     await click('submit')
-    await p.waitForSelector('#sql', { state: 'detached' })
+    await solved(p, missions[0], j)
   }
   await p.waitForFunction(() => window.played?.src.endsWith('1-aftermath.mp3'))
   assert.ok(await p.locator('#talk .talkbox').isVisible())
   let w = await read()
   assert.equal(w.cash, 1)
   assert.equal(w.coins, 3 * (50 + 10))
-  await skipTalk(p)
-  await p.click('.handoff .speaker')
+  assert.equal(
+    await p.locator('#gain').textContent(),
+    '+100 XP, +60 Münzen, +1 WP',
+  )
+  await snap('reward')
+  // The story goes on in the dialogue box, without a window in between.
+  while ((await p.innerText('#talk .who b')) !== 'Erzählung')
+    await p.click('#talk .talkbox', { position: { x: 40, y: 40 } })
   await p.waitForFunction(
     () =>
       window.played?.src.includes('/ausblick-1-') &&
       window.played.currentTime > 0.1,
   )
+  await skipTalk(p)
+  assert.equal(await p.locator('dialog[open]').count(), 0)
+  await click('board')
   await click('topic-1')
   await snap('tasks')
   for (let i = 0; i < 2; i++) {
-    if (i) await click('topic-1')
+    if (i) {
+      // The next case is open now, so the topics are on the map.
+      await click('map')
+      await click('place-0')
+      await click('topic-1')
+    }
     await click('side-1-' + i)
     await p.waitForFunction(
       () =>
@@ -168,7 +181,7 @@ try {
   w = await read()
   assert.ok(w.cash >= 1)
   assert.equal(w.coins, 180 + 2 * (30 + 10))
-  await click('tree')
+  await click('wallet')
   await p.hover('[data-node=time1]')
   assert.match(await p.innerText('.skillinfo'), /Zeitpolster/)
   await snap('tree')
@@ -192,7 +205,7 @@ try {
     await p.fill('#sql', contract(1, n, 0).answer)
     await click('turn')
     await p.waitForSelector('#sql', { state: 'detached' })
-    await click('close')
+    await skipTalk(p)
   }
   // Juna needs level 13.
   await skipTo(12)
@@ -221,7 +234,7 @@ try {
     await p.fill('#sql', contract(1, n, 1).answer)
     await click('turn')
     await p.waitForSelector('#sql', { state: 'detached' })
-    await click('close')
+    await skipTalk(p)
   }
   await skipTo(20)
   await p.reload()
