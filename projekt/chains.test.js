@@ -13,6 +13,7 @@ import {
   finished,
   memory,
 } from './chains.js'
+import { lexicon } from './courier.js'
 
 const world = () => ({ coins: 0, cash: 0 })
 const result = { columns: ['nr', 'gast'], values: [[419, 'Sami Kurz']] }
@@ -329,4 +330,12 @@ test('the sensor goes from Nika to Hanne, the monitor answers, the curve goes ba
   assert.deepEqual(last.reward, sensor.reward)
   assert.ok(finished(w, 'sensor'))
   assert.equal(bag(w).length, 0)
+})
+test('Every errand query opens a lexicon article', () => {
+  const queries = chains.flatMap((chain) =>
+    chain.steps.flatMap((step, i) =>
+      step.kind === 'sql' ? [chain.id + '-' + i] : [],
+    ),
+  )
+  assert.deepEqual(Object.keys(lexicon).sort(), queries.sort())
 })

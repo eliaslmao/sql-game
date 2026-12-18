@@ -54,7 +54,7 @@ const listen = async () => {
 }
 const submit = async (sql) => {
   await p.fill('#sql', sql)
-  await p.click('dialog [data-a="errand-turn"]')
+  await p.click('dialog [data-a="submit"]')
 }
 try {
   await p.goto(pathToFileURL('../dist/index.html').href)

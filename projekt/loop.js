@@ -20,10 +20,8 @@ import {
   buySkill,
 } from './skills.js'
 import { migrate, finishSide } from './levels.js'
-import { setup } from './seeds.js'
 import { initEnergy, tired } from './energy.js'
 import { learn } from './memory.js'
-import { attach } from './autocomplete.js'
 import { dress } from './wardrobe.js'
 export { heroes }
 
@@ -229,6 +227,21 @@ function specialty(h, n) {
   )
 }
 
+// The case whose lexicon article explains the topic of a role job.
+export function lookup(branch, n, hero) {
+  if (hero > 0)
+    return [
+      [19, 15, 14],
+      [21, 22, 22],
+      [34, 36, 38],
+    ][hero - 1][n % 3]
+  if (branch === 0 && n % 4 === 2) return 3
+  return [
+    [1, 1, 9],
+    [12, 19, 12],
+    [13, 21, 30],
+  ][branch][n % 3]
+}
 export function contract(branch, n, hero) {
   if (hero > 0) return specialty(hero, n)
   const pick = (a) => a[n % a.length]
@@ -365,19 +378,13 @@ export const arcs = [
   ],
 ]
 export function loop({
+  state,
   w,
   save,
   refresh,
   close,
-  panel,
   show,
-  row,
-  btn,
-  esc,
-  grade,
-  schema,
-  table,
-  tutor,
+  work,
   lv,
   clock,
   tiredPanel,
@@ -529,107 +536,79 @@ export function loop({
       return offer(shiftRequest(b, n, h, training, t), () =>
         job(training, true),
       )
-    show(
-      (again ? 'Foodtruck' : names[w.scene]) + ' · ' + heroes[h],
-      '<div class="grid"><div><span class="tag">' +
-        (training ? 'SELECT-Training' : branches[b]) +
-        (again ? ' · Wiederholung' : '') +
-        ' · +' +
-        reward +
-        ' Münzen</span>' +
-        (!training && !again && w.stories[h] < 3
-          ? '<p><b>' +
-            arcs[h][0] +
-            ' · ' +
-            (w.stories[h] + 1) +
-            '/3</b><br>' +
-            readLine(arcs[h][1]) +
-            arcs[h][1] +
-            '</p>'
-          : '') +
-        '<h2>' +
-        speaker(sideVoices[t.prompt]) +
-        ' ' +
-        esc(t.prompt) +
-        '</h2><p>' +
-        esc(t.lesson) +
-        '</p>' +
-        schema(t, n % 2) +
-        '</div><div><div id="timer"></div><textarea id="sql" spellcheck="false">' +
-        esc(w.draft[key] || '') +
-        '</textarea>' +
-        row(
-          btn('turn', 'Abgeben', true),
-          btn('tryjob', 'Testen'),
-          w.skills.phone ? btn('call', 'Lehrer fragen') : '',
-        ) +
-        '<div id="result"></div></div></div>',
-      true,
-    )
     const id = 'job' + key
-    clock.start(id, t, training ? 1 : Math.max(h + 1, b + 1))
-    const input = document.querySelector('#sql'),
-      out = document.querySelector('#result')
-    input.oninput = () => {
-      w.draft[key] = input.value
-      clock.typing()
-      save()
+    // Drafts from before jobs shared the window of all other missions.
+    if (w.draft[key] !== undefined) {
+      state.draft[id] ??= w.draft[key]
+      delete w.draft[key]
     }
-    attach(input, w, t, setup(0))
-    const call = document.querySelector('[data-a=call]')
-    if (call)
-      call.onclick = () =>
-        tutor(t, input.value, id, () => job(training, true, again))
-    let seq = 0
-    async function check(submit) {
-      const stamp = ++seq
-      const result = await grade({
-        task: t,
-        input: input.value,
-        submit,
-        variant: n % 2,
-      })
-      if (!input.isConnected || stamp !== seq) return
-      if (!result.ok) {
-        out.innerHTML =
-          '<p>' +
-          esc(result.error || result.reason || 'Ergebnis') +
-          '</p>' +
-          (result.result
-            ? table(result.result.columns, result.result.values)
-            : '')
-        return
-      }
+    const told = !training && !again && w.stories[h] < 3
+    const kind = training ? 'SELECT-Training' : 'Rollenauftrag'
+    function finish() {
       const time = clock.stop(id)
       const finale = !training && !again && w.stories[h] === 2
       if (!training && !again) w.stories[h] = Math.min(3, w.stories[h] + 1)
       const got = finishSide(w, id, {
         ...time,
         base: reward + (finale ? 30 : 0),
+        solution: !!state.solution[id],
         xp: false,
       })
-      cue('pass')
       w.xp[w.hero]++
       if (training && !again) w.drills++
       if (!training) {
         w.rep[b]++
         w.did[jobKey(b, h, n)] = true
       }
-      delete w.draft[key]
-      delete w.chat['job' + key]
+      for (const field of [
+        'draft',
+        'help',
+        'hint',
+        'tries',
+        'solution',
+        'free',
+      ])
+        delete state[field][id]
+      delete w.chat[id]
       w.jobs++
-      if (!training && !again)
-        for (let i = 0; i < 4; i++) {
-          delete w.draft[b + '-' + i]
-          delete w.chat['job' + b + '-' + i]
-        }
       commit()
       close()
       gain(got)
       if (finale) tell(arcs[h][0], arcs[h][2])
     }
-    document.querySelector('[data-a=turn]').onclick = () => check(true)
-    document.querySelector('[data-a=tryjob]').onclick = () => check(false)
+    const goal = training ? 1 : lookup(b, n, h)
+    work(
+      {
+        id: goal,
+        practice: 'job',
+        steps: [t],
+        title: told ? arcs[h][0] : training ? kind : branches[b],
+        job: {
+          id,
+          place: (again ? 'Foodtruck' : names[w.scene]) + '　/　' + kind,
+          tag:
+            heroes[h] +
+            '　/　' +
+            (again
+              ? 'Wiederholung'
+              : training
+                ? 'Runde ' + (n + 1) + ' von ' + DRILLS
+                : told
+                  ? 'Teil ' + (w.stories[h] + 1) + ' von 3'
+                  : branches[b]) +
+            '　/　+' +
+            reward +
+            ' Münzen',
+          intro: told ? readLine(arcs[h][1]) + arcs[h][1] : '',
+          speaker: speaker(sideVoices[t.prompt]),
+          variant: n % 2,
+          level: training ? 1 : Math.max(h + 1, b + 1),
+          finish,
+        },
+      },
+      0,
+      true,
+    )
   }
   document.addEventListener('click', (e) => {
     const [a, k] = e.target.closest('button')?.dataset.a?.split('-') || [],

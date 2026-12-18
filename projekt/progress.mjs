@@ -203,7 +203,7 @@ try {
     await click('job')
     await acceptSide(p)
     await p.fill('#sql', contract(1, n, 0).answer)
-    await click('turn')
+    await click('submit')
     await p.waitForSelector('#sql', { state: 'detached' })
     await skipTalk(p)
   }
@@ -232,7 +232,7 @@ try {
     await click('job')
     await acceptSide(p)
     await p.fill('#sql', contract(1, n, 1).answer)
-    await click('turn')
+    await click('submit')
     await p.waitForSelector('#sql', { state: 'detached' })
     await skipTalk(p)
   }

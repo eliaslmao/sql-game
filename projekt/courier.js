@@ -17,9 +17,7 @@ import {
   held,
   finished,
 } from './chains.js'
-import { attach } from './autocomplete.js'
 import { recording, readLine } from './sound.js'
-import { setup } from './seeds.js'
 import { portrait, face } from './office.js'
 
 const pixel = (w, h, body) =>
@@ -115,18 +113,27 @@ export const icons = {
   ),
 }
 
+// The case whose lexicon article explains each query: chain and step.
+export const lexicon = {
+  'funkstille-1': 1,
+  'funkstille-4': 12,
+  'tafel-1': 13,
+  'kreide-1': 9,
+  'pass-1': 22,
+  'sam-1': 29,
+  'presse-1': 22,
+  'schrank-1': 37,
+  'sensor-2': 147,
+}
 export function courier({
+  state,
   w,
   save,
   refresh,
-  show,
+  work,
   panel,
   close,
-  row,
-  btn,
   esc,
-  grade,
-  schema,
   table,
   talkBox,
   solved,
@@ -267,109 +274,57 @@ export function courier({
     })
   }
 
-  // The query window for a step, in the style of the role jobs.
+  // The query of a step, in the same window as every mission. Errands have
+  // no time limit and a free tip.
   function query() {
     const now = active(w, solved())
     if (!now || now.step.kind !== 'sql') return
     const { chain, index, step } = now
     const t = step.task
-    const key = 'errand-' + chain.id + '-' + index
+    const id = 'errand-' + chain.id + '-' + index
+    // Drafts from before errands shared the window of all other missions.
+    if (w.draft[id] !== undefined) {
+      state.draft[id] ??= w.draft[id]
+      delete w.draft[id]
+    }
     const [question, tip] = t.hint.split('?')
-    show(
-      'Botengang · ' + chain.title,
-      '<div class="grid"><div><span class="tag">' +
-        esc(step.who) +
-        ' · Schritt ' +
-        (index + 1) +
-        ' von ' +
-        chain.steps.length +
-        '</span><h2>' +
-        readLine(t.prompt, chainActor(step.who)) +
-        esc(t.prompt) +
-        '</h2><p>' +
-        esc(t.lesson) +
-        '</p><details><summary>Tipp</summary><p>' +
-        esc(question) +
-        '?' +
-        esc(tip || '') +
-        '</p></details>' +
-        schema(t, 0) +
-        '</div><div><h3>' +
-        (t.influx
-          ? 'InfluxDB-Konsole'
-          : t.mongo
-            ? 'MongoDB-Konsole'
-            : 'SQL-Editor') +
-        '</h3><textarea id="sql" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="' +
-        (t.influx
-          ? 'SELECT … FROM temperatur'
-          : t.mongo
-            ? 'db.feedback.find({ … })'
-            : 'Schreibe hier deine Abfrage …') +
-        '">' +
-        esc(w.draft[key] || '') +
-        '</textarea><small class="dim">Kein Zeitlimit · ' +
-        (t.influx || t.mongo ? 'Simulation im Browser · ' : '') +
-        'Die Abgabe prüft auch einen zweiten Datensatz.</small>' +
-        row(
-          btn('errand-turn', 'Abgeben ✓', true),
-          btn('errand-try', '▷ Testen'),
-        ) +
-        '<div id="result" aria-live="polite"></div></div></div>',
+    work(
+      {
+        id: lexicon[chain.id + '-' + index],
+        practice: 'errand',
+        steps: [t],
+        title: chain.title,
+        job: {
+          id,
+          place: places[step.at].label + '　/　Botengang',
+          tag:
+            esc(step.who) +
+            '　/　Schritt ' +
+            (index + 1) +
+            ' von ' +
+            chain.steps.length,
+          speaker: readLine(t.prompt, chainActor(step.who)),
+          variant: 0,
+          untimed: true,
+          tip: question + '?' + (tip || ''),
+          finish(result) {
+            for (const field of ['draft', 'help', 'tries', 'solution'])
+              delete state[field][id]
+            delete w.chat[id]
+            complete(w, solved(), { result })
+            commit()
+            close()
+            say(step.who, step.done, {
+              onEnd: step.gives ? () => gained(step.gives) : undefined,
+            })
+            if (step.gives) cue('item')
+          },
+        },
+      },
+      0,
       true,
     )
-    const input = document.querySelector('#sql')
-    input.oninput = () => {
-      w.draft[key] = input.value
-      save()
-    }
-    input.onkeydown = (e) => {
-      if (e.ctrlKey && e.key === 'Enter') check(false)
-    }
-    attach(input, w, t, setup(0))
-    input.focus({ preventScroll: true })
-    let seq = 0
-    async function check(submit) {
-      const stamp = ++seq
-      const out = document.querySelector('#result')
-      out.textContent = 'Prüfe …'
-      const res = await grade({
-        task: t,
-        input: input.value,
-        submit,
-        variant: 0,
-      })
-      if (!input.isConnected || stamp !== seq) return
-      const result = res.result
-        ? table(res.result.columns, res.result.values)
-        : ''
-      if (!res.ok || !submit) {
-        if (submit) cue('retry')
-        out.innerHTML =
-          (res.error
-            ? '<div class="error"><b>' +
-              (t.influx || t.mongo ? 'Konsole' : 'SQL-Fehler') +
-              '</b> · ' +
-              esc(res.error) +
-              '</div>'
-            : !res.ok
-              ? '<div class="error"><b>Noch nicht gelöst</b> · ' +
-                esc(res.reason || 'Vergleiche dein Ergebnis mit dem Auftrag.') +
-                '</div>'
-              : '<div class="ok">Ausgeführt · Bereit zur Abgabe</div>') + result
-        return
-      }
-      delete w.draft[key]
-      complete(w, solved(), { result: res.result })
-      commit()
-      cue('pass')
-      close()
-      say(step.who, step.done, {
-        onEnd: step.gives ? () => gained(step.gives) : undefined,
-      })
-      if (step.gives) cue('item')
-    }
-    query.check = check
+    document.querySelector('#sql').focus({ preventScroll: true })
   }
 
   // The bag: a fixed grid of slots. A click on an item shows its note and
@@ -517,8 +472,6 @@ export function courier({
   document.addEventListener('click', (e) => {
     const action = e.target.closest('[data-a]')?.dataset.a
     if (action === 'bag') bagPanel()
-    if (action === 'errand-turn') query.check?.(true)
-    if (action === 'errand-try') query.check?.(false)
   })
   return { visit, view, hud, bagPanel, places }
 }

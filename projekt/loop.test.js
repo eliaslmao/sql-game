@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contract, init } from './loop.js'
+import { contract, init, lookup } from './loop.js'
 import { evaluate } from './engine.js'
 test('Neue Spielstände starten mit den Belohnungen gelöster Fälle', () => {
   const s = { done: { 1: 'Mit Hilfe' } }
@@ -44,6 +44,7 @@ for (let h = 0; h < 4; h++)
       for (let n = 0; n < 12; n++) {
         const task = contract(b, n, h)
         assert.ok(task.lesson && task.hint && task.example)
+        assert.ok(lookup(b, n, h) > 0 && lookup(b, n, h) <= 43)
         const r = await evaluate({
           task,
           input: task.answer,

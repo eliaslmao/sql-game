@@ -321,19 +321,13 @@ const play = loop({
       text,
       voice: narrator(text),
     }),
+  state,
   w,
   save,
   refresh,
   close,
-  panel,
   show,
-  row,
-  btn,
-  esc,
-  grade,
-  schema,
-  table,
-  tutor,
+  work,
   lv,
   clock,
   tiredPanel,
@@ -395,17 +389,14 @@ $('main').append(gainBox)
 const talkBox = dialogue({ root: $('main'), pause, voice: voiceClip, cue })
 // Errand chains: stops across the map, the printer and the bag.
 const errands = courier({
+  state,
   w,
   save,
   refresh,
-  show,
+  work,
   panel,
   close,
-  row,
-  btn,
   esc,
-  grade,
-  schema,
   table,
   talkBox,
   solved: completed,
@@ -1173,13 +1164,19 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
     if (repeat) return examMode.brief()
     return examMode.open()
   }
-  id =
-    m.practice !== undefined
+  // Role jobs and training (loop.js) and errands (courier.js) use the same
+  // window as every mission.
+  const job = m.job
+  const variant = job ? job.variant : +repeat
+  id = job
+    ? job.id
+    : m.practice !== undefined
       ? practiceKey(m.id, m.practice)
       : (repeat ? 'r' : '') + m.id + '-' + step
   const d = state.draft[id] ?? task.start ?? ''
-  const taskSpeaker =
-    m.practice === undefined
+  const taskSpeaker = job
+    ? job.speaker
+    : m.practice === undefined
       ? speaker(m.id, 'task' + step)
       : task.source !== undefined
         ? speaker(m.id, 'task' + task.source)
@@ -1236,25 +1233,27 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
         esc(d) +
         '</textarea>'
   show(
-    stations[theme(m.id).site] +
-      '　/　' +
-      (m.practice !== undefined
-        ? task.bug
-          ? 'Kollegen helfen'
-          : 'Nebenmission'
-        : paths
-          ? 'Archiv · ' + (task.path || 'XML in Oracle')
-          : catalog
-            ? 'Archiv · XML und DTD'
-            : 'SQL-Werkbank'),
+    job
+      ? job.place
+      : stations[theme(m.id).site] +
+          '　/　' +
+          (m.practice !== undefined
+            ? task.bug
+              ? 'Kollegen helfen'
+              : 'Nebenmission'
+            : paths
+              ? 'Archiv · ' + (task.path || 'XML in Oracle')
+              : catalog
+                ? 'Archiv · XML und DTD'
+                : 'SQL-Werkbank'),
     `<div class="grid"><div>
- ${passed?.id === id ? passed.html : ''}<span class="tag">#${m.id} · ${cast[task.bug ? task.who : m.actor]}　/　Teil ${step + 1} von ${m.steps.length}</span>
- <h1>${m.title} ${taskSpeaker}</h1>${/Ü\d+/.test(book.goals[m.id - 1].refs) ? '<small>Eigene Kursvariante</small>' : ''}${task.bug ? '<p class="talk">' + clipButton(recording(task.who, task.line)) + '„' + esc(task.line) + '“</p>' : ''}<p>${esc(task.prompt)}</p>
+ ${passed?.id === id ? passed.html : ''}<span class="tag">${job ? job.tag : `#${m.id} · ${cast[task.bug ? task.who : m.actor]}　/　Teil ${step + 1} von ${m.steps.length}`}</span>
+ <h1>${m.title} ${taskSpeaker}</h1>${job?.intro ? '<p>' + job.intro + '</p>' : ''}${!job && /Ü\d+/.test(book.goals[m.id - 1].refs) ? '<small>Eigene Kursvariante</small>' : ''}${task.bug ? '<p class="talk">' + clipButton(recording(task.who, task.line)) + '„' + esc(task.line) + '“</p>' : ''}<p>${esc(task.prompt)}</p>
  ${task.path ? material(task.label, task.documents[+repeat], 'catalog path-source') : catalog ? material('Idas Notiz', task.text) + material('Beispieldatei', task.sample) + material('Vorgegebene DTD', task.dtd) : task.text ? '<h3>' + (task.heading || task.label || (task.paper ? 'Angabe' : task.json ? (task.start ? 'Sams Datei' : 'Sams Daten') : 'Tareks Notiz')) + '</h3><div class="brief' + (task.json || task.mongo ? ' data' : '') + '">' + esc(task.text) + '</div>' : ''}${task.paper ? '<p class="notice"><b>Papieraufgabe · ' + task.paper + ' Minuten</b> · Zeichne zuerst auf Papier, ohne Lösung und ohne Unterlagen. Trage danach rechts ein, was in deiner Zeichnung steht. Tareks Lösungsvorschlag erscheint nach der Abgabe.</p>' : ''}
  ${m.practice === undefined ? backstory(m) : ''}
  ${task.rehearsal ? '<p class="notice"><b>Generalprobe</b> · ohne Erklärung, Hinweise und Nachschlagen. Die Lösung siehst du nach der Abgabe.</p>' : '<details ' + (!catalog && !paths && (!repeat || task.bug) ? 'open' : '') + '><summary>Kurz erklärt</summary>' + esc(task.lesson) + '</details>'}
- <div${task.rehearsal ? ' hidden' : ''}>${row(btn('help', 'Hinweis'), btn('ref', 'Nachschlagen'), w.skills.phone ? btn('teacher', 'Handy · Herr Kern', true) : '<button disabled title="Im Skilltree unter Hilfe freischalten">🔒 Handy</button>')}<div id="hints"></div></div>
- ${task.fds ? relation(task) : ''}${task.tables.length ? '<h3>Schema &amp; Daten</h3>' : ''}${schema(task, +repeat)}
+ <div${task.rehearsal ? ' hidden' : ''}>${job?.tip ? '<details><summary>Tipp</summary><p>' + esc(job.tip) + '</p></details>' : ''}${row(job?.tip ? '' : btn('help', 'Hinweis'), btn('ref', 'Nachschlagen'), w.skills.phone ? btn('teacher', 'Handy · Herr Kern', true) : '<button disabled title="Im Skilltree unter Hilfe freischalten">🔒 Handy</button>')}<div id="hints"></div></div>
+ ${task.fds ? relation(task) : ''}${task.tables.length ? '<h3>Schema &amp; Daten</h3>' : ''}${schema(task, variant)}
  ${task.trace ? '<div id="sim"></div>' : ''}
  <details><summary>Arbeitsnotizen</summary><textarea id="notes" placeholder="Welche Spur hast du gefunden?">${esc(state.notes[m.id] || '')}</textarea></details>
  </div><div><div id="timer"></div>${task.diagram ? diagram(task.diagram, 'Tareks Skizze') : ''}<h3>${choices ? 'Deine Entscheidung' : task.form ? 'Deine Zuordnung' : task.path ? task.path + '-Editor' : task.xml ? task.xml + '-Editor' : task.rdm ? 'Dein Schema' : task.json ? 'Dein JSON' : task.mongo ? 'MongoDB-Konsole' : task.influx ? 'InfluxDB-Konsole' : task.fds ? (task.kind === 'closure' ? 'Deine Hülle' : 'Deine Schlüssel') : task.recall ? 'Merkzettel' : task.bug ? 'Abfrage reparieren' : 'SQL-Editor'}</h3>
@@ -1269,8 +1268,8 @@ function work(a, index = state.steps[a.id] || 0, repeat = false) {
     toldStories.add(m.id)
     autoPlay($('.backstory .speaker'))
   }
-  if (!repeat || m.practice !== undefined)
-    clock.start(id, task, chapterOf(m.id))
+  if (!job?.untimed && (!repeat || m.practice !== undefined))
+    clock.start(id, task, job ? job.level : chapterOf(m.id))
   else clockId = null
   if (task.trace) trace(0)
   $('#sql').oninput = (e) => {
@@ -1347,8 +1346,9 @@ function hints() {
   const n = state.hint[id] || 0
   const [first, second] = task.hint.split('?')
   const b = $('[data-a="help"]')
-  if (n >= 3) b.hidden = true
-  else {
+  // Errands have a free tip instead of hints to buy.
+  if (b && n >= 3) b.hidden = true
+  else if (b) {
     const [skill, name, base] = tiers[n]
     b.hidden = false
     b.disabled = !w.skills[skill] || (!voucher() && w.coins < price(base))
@@ -1435,7 +1435,12 @@ async function run(submit) {
   const input = $('#sql').value
   const stamp = ++token
   $('#result').textContent = 'Prüfe …'
-  const res = await grade({ task, input, submit, variant: +replay })
+  const res = await grade({
+    task,
+    input,
+    submit,
+    variant: m.job ? m.job.variant : +replay,
+  })
   if (stamp !== token) return
   if (submit && !res.ok) cue('retry')
   if (input.trim()) {
@@ -1563,6 +1568,7 @@ function resolveStep(result) {
         table(result.columns, result.values) +
         '</details>'
       : '')
+  if (m.job) return m.job.finish(result)
   if (m.practice !== undefined) return logbook.resolve(m, proof)
   let coins = 0,
     late = false

@@ -95,7 +95,7 @@ try {
   await talk()
   await acceptSide(p)
   await p.fill('#sql', drill(0).answer)
-  await act('turn')
+  await act('submit')
   await p.waitForSelector('#sql', { state: 'detached' })
   await point(248, 242)
   await scene('Kinoplatz')
